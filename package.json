@@ -1,0 +1,34 @@
+{
+  "name": "codex-vaultwarden-bridge",
+  "version": "0.1.0",
+  "description": "A local Codex plugin for safely using Vaultwarden and Bitwarden CLI credentials.",
+  "type": "module",
+  "main": "mcp/server.mjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "verify": "npm run check && npm test && npm run build"
+  },
+  "keywords": [
+    "codex",
+    "vaultwarden",
+    "bitwarden",
+    "mcp",
+    "ssh",
+    "secrets"
+  ],
+  "author": "heyzeyu",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.1",
+    "esbuild": "^0.28.1",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.9"
+  }
+}
