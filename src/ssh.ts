@@ -15,6 +15,10 @@ const DANGEROUS_PATTERNS = [
   /\bpoweroff\b/,
   /\breboot\b/,
   /\bsystemctl\s+(?:stop|restart|disable)\b/,
+  /\bsystemctl\s+(?:start|reload|enable|mask|unmask)\b/,
+  /\b(?:install|mv)\s+[^\n]*(?:\/etc\/|\/opt\/|\/usr\/|\/var\/)\b/,
+  /\bdocker(?:\s+compose)?\s+(?:up|down|restart|rm|kill)\b/,
+  /\b(?:apt|apt-get|dnf|yum|apk)\s+(?:install|remove|upgrade|update)\b/,
   /\biptables\b/,
   /\bufw\s+(?:disable|reset|delete)\b/
 ];
@@ -117,4 +121,3 @@ export async function runSshCommand(
     }
   }
 }
-

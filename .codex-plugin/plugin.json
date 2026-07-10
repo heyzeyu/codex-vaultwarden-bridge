@@ -1,7 +1,7 @@
 {
   "name": "codex-vaultwarden-bridge",
-  "version": "0.1.0",
-  "description": "A local Codex plugin for safely using Vaultwarden and Bitwarden CLI credentials.",
+  "version": "0.2.0+codex.20260710090543",
+  "description": "Safely discover SSH targets, transfer files, and deploy artifacts using Vaultwarden credentials.",
   "author": {
     "name": "wzyonline-1999",
     "url": "https://github.com/wzyonline-1999"
@@ -9,20 +9,32 @@
   "homepage": "https://github.com/wzyonline-1999/codex-vaultwarden-bridge",
   "repository": "https://github.com/wzyonline-1999/codex-vaultwarden-bridge",
   "license": "MIT",
-  "keywords": ["codex", "vaultwarden", "bitwarden", "mcp", "ssh", "secrets"],
+  "keywords": [
+    "codex",
+    "vaultwarden",
+    "bitwarden",
+    "mcp",
+    "ssh",
+    "secrets"
+  ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Vaultwarden Bridge",
-    "shortDescription": "Use Vaultwarden secrets from Codex without printing them.",
-    "longDescription": "Vaultwarden Bridge is a local Codex plugin that wraps the Bitwarden CLI, summarizes vault items, prepares temporary SSH keys, adds keys to ssh-agent with a TTL, and runs SSH commands without exposing private keys in chat.",
+    "shortDescription": "Use Vaultwarden SSH credentials without exposing private keys.",
+    "longDescription": "Vaultwarden Bridge synchronizes and discovers authorized SSH targets, runs commands, transfers files without requiring ssh-agent, and performs checksum-bound atomic deployments with backup, health checks, and rollback while keeping private keys out of chat.",
     "developerName": "wzyonline-1999",
     "category": "Productivity",
-    "capabilities": ["Interactive", "Read", "Write"],
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
     "websiteURL": "https://github.com/wzyonline-1999/codex-vaultwarden-bridge",
     "defaultPrompt": [
       "Check my Vaultwarden CLI status.",
-      "Search vault items tagged for Codex SSH.",
-      "Run a safe SSH status command by server alias."
+      "Find my SSH servers and explain which ones are ready for Codex.",
+      "Upload this artifact to my VPS without exposing the private key.",
+      "Prepare a safe atomic deployment with health checks and rollback."
     ],
     "brandColor": "#175DDC"
   },

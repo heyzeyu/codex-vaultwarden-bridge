@@ -37,6 +37,7 @@ describe("vault item helpers", () => {
 
   it("requires the configured codex tag by default", () => {
     expect(isAllowedItem({ notes: "codex:ssh" }, policy)).toBe(true);
+    expect(isAllowedItem({ notes: "not-codex:ssh-access" }, policy)).toBe(false);
     expect(isAllowedItem({ notes: "personal" }, policy)).toBe(false);
   });
 
@@ -80,5 +81,38 @@ describe("vault item helpers", () => {
       )
     ).toThrow(/not allowed/);
   });
-});
 
+  it("explains how to authorize a blocked item", () => {
+    expect(
+      summarizeItem(
+        {
+          id: "blocked",
+          name: "Blocked VPS",
+          sshKey: { privateKey: "secret" }
+        },
+        policy
+      )
+    ).toMatchObject({
+      allowed: false,
+      hasSshKey: true,
+      blockedReason: expect.stringContaining("codex:ssh")
+    });
+  });
+
+  it("rejects SSH option injection through vault fields", () => {
+    expect(() =>
+      extractSshTarget(
+        {
+          name: "Unsafe VPS",
+          notes: "codex:ssh",
+          fields: [
+            { name: "host", value: "-oProxyCommand=bad" },
+            { name: "user", value: "root" },
+            { name: "ssh_private_key", value: "secret" }
+          ]
+        },
+        policy
+      )
+    ).toThrow(/unsafe SSH host/);
+  });
+});

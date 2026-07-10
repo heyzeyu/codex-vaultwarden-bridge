@@ -6,7 +6,7 @@
         "./mcp/server.mjs"
       ],
       "cwd": ".",
-      "tool_timeout_sec": 120,
+      "tool_timeout_sec": 360,
       "env": {
         "VAULTWARDEN_BRIDGE_KEYCHAIN_SERVICE": "codex-vaultwarden-bridge",
         "VAULTWARDEN_BRIDGE_ALLOWED_TAG": "codex:ssh",

@@ -9,6 +9,7 @@ export interface VaultItemSummary {
   fieldNames: string[];
   hasSshKey: boolean;
   allowed: boolean;
+  blockedReason?: string;
 }
 
 export interface SshTarget {
@@ -29,7 +30,8 @@ export function summarizeItem(item: unknown, policy: BridgePolicy): VaultItemSum
   const record = asRecord(item);
   const login = asRecord(record.login);
   const fields = getFields(record);
-  return {
+  const allowed = isAllowedItem(record, policy);
+  const summary: VaultItemSummary = {
     id: stringValue(record.id),
     name: stringValue(record.name),
     type: typeof record.type === "number" ? record.type : undefined,
@@ -41,8 +43,12 @@ export function summarizeItem(item: unknown, policy: BridgePolicy): VaultItemSum
     uriHosts: uriHosts(login),
     fieldNames: fields.map((field) => field.name).filter(Boolean),
     hasSshKey: Boolean(extractPrivateKey(record)),
-    allowed: isAllowedItem(record, policy)
+    allowed
   };
+  if (!allowed) {
+    summary.blockedReason = `Add ${policy.allowedTag} to notes or a custom field named codex, tag, or tags.`;
+  }
+  return summary;
 }
 
 export function isAllowedItem(item: unknown, policy: BridgePolicy): boolean {
@@ -51,7 +57,7 @@ export function isAllowedItem(item: unknown, policy: BridgePolicy): boolean {
   }
   const record = asRecord(item);
   const notes = typeof record.notes === "string" ? record.notes : "";
-  if (notes.includes(policy.allowedTag)) {
+  if (notes.split(/[,;\s]+/).includes(policy.allowedTag)) {
     return true;
   }
   return getFields(record).some((field) => {
@@ -89,6 +95,12 @@ export function extractSshTarget(item: unknown, policy: BridgePolicy): SshTarget
 
   if (!host) throw new Error(`Vault item "${alias}" does not include an SSH host.`);
   if (!user) throw new Error(`Vault item "${alias}" does not include an SSH user.`);
+  if (!/^[A-Za-z0-9:][A-Za-z0-9._:-]*$/.test(host)) {
+    throw new Error(`Vault item "${alias}" has an unsafe SSH host.`);
+  }
+  if (!/^[A-Za-z0-9._-]+$/.test(user)) {
+    throw new Error(`Vault item "${alias}" has an unsafe SSH user.`);
+  }
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
     throw new Error(`Vault item "${alias}" has an invalid SSH port.`);
   }
@@ -181,4 +193,3 @@ function stringValue(value: unknown): string {
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }
-

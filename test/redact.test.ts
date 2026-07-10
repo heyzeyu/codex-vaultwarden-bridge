@@ -25,4 +25,20 @@ describe("redaction", () => {
       nested: { token: "[REDACTED]" }
     });
   });
+
+  it("preserves non-secret readiness metadata", () => {
+    expect(
+      redactObject({
+        hasSshKey: true,
+        allowed: false,
+        blockedReason: "Add codex:ssh",
+        privateKey: "secret"
+      })
+    ).toEqual({
+      hasSshKey: true,
+      allowed: false,
+      blockedReason: "Add codex:ssh",
+      privateKey: "[REDACTED]"
+    });
+  });
 });
