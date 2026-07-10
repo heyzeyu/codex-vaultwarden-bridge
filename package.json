@@ -1,6 +1,6 @@
 {
   "name": "codex-vaultwarden-bridge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A local Codex plugin for safely using Vaultwarden and Bitwarden CLI credentials.",
   "type": "module",
   "main": "mcp/server.mjs",

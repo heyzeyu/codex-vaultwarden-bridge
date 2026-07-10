@@ -6,6 +6,9 @@ describe("ssh safety helpers", () => {
   it("flags common dangerous commands", () => {
     expect(isDangerousCommand("rm -rf /tmp/example")).toBe(true);
     expect(isDangerousCommand("systemctl restart nginx")).toBe(true);
+    expect(isDangerousCommand("systemctl reload nginx")).toBe(true);
+    expect(isDangerousCommand("install build /opt/app/app")).toBe(true);
+    expect(isDangerousCommand("docker compose up -d")).toBe(true);
     expect(isDangerousCommand("hostname; uptime")).toBe(false);
   });
 
@@ -18,4 +21,3 @@ describe("ssh safety helpers", () => {
     );
   });
 });
-

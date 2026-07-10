@@ -15,6 +15,9 @@ Please open a private security advisory or contact the maintainer before publish
 - Secret-bearing tools should require an explicit item tag by default.
 - SSH keys should be short-lived in local temporary files or `ssh-agent`.
 - Dangerous SSH commands must require explicit confirmation.
+- File transfers must reject remote shell metacharacters, traversal, and wildcard paths.
+- Deployment confirmations must bind the destination and the local artifact SHA-256.
+- Atomic deployments must retain a backup and roll back after restart or health-check failure.
 
 ## Non-Goals
 

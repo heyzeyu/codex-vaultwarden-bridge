@@ -11,6 +11,11 @@ export interface BwStatus {
   message?: string;
 }
 
+export interface BwSyncResult {
+  status: "synced";
+  message: string;
+}
+
 export class BitwardenCli {
   constructor(private readonly env: NodeJS.ProcessEnv = process.env) {}
 
@@ -79,6 +84,18 @@ export class BitwardenCli {
     };
   }
 
+  async sync(): Promise<BwSyncResult> {
+    const result = await runCommand("bw", ["sync"], {
+      env: this.env,
+      timeoutMs: 30000
+    });
+    assertSuccess(result, "bw sync");
+    return {
+      status: "synced",
+      message: redact(result.stdout || result.stderr).trim() || "Vault synchronized."
+    };
+  }
+
   async listItems(search?: string): Promise<unknown[]> {
     const args = ["list", "items"];
     if (search) {
@@ -117,4 +134,3 @@ function assertSuccess(
     throw new Error(`${label} failed: ${redact(result.stderr || result.stdout).trim()}`);
   }
 }
-

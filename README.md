@@ -9,8 +9,11 @@ The bridge wraps the `bw` CLI and exposes a small MCP server for safe workflows:
 - configure the Vaultwarden server URL
 - store Bitwarden CLI API credentials and sessions in macOS Keychain
 - search vault items by title and return redacted summaries
+- synchronize before SSH target discovery and explain blocked authorization clearly
 - add an SSH key from Vaultwarden to `ssh-agent` with a TTL
 - run SSH commands from a tagged vault item
+- upload and download files without requiring `ssh-agent`
+- deploy checksum-bound artifacts with backup, atomic replacement, health checks, and rollback
 - require confirmation for risky SSH commands
 
 ## Security Model
@@ -25,6 +28,7 @@ Secret handling defaults:
 - SSH private keys are written only to `0600` temporary files
 - `ssh_agent_add` deletes the temporary private key after adding it to `ssh-agent`
 - `run_ssh` deletes the temporary private key after the command completes
+- file transfers and deployments use automatically deleted `0600` temporary private keys
 - output is redacted for private key blocks and common token shapes
 - vault items must be tagged with `codex:ssh` by default
 
@@ -84,10 +88,29 @@ save_bw_session_to_keychain(session: "...")
 
 Then `login_with_keychain` and the vault lookup tools can use those values automatically when the matching environment variables are not set.
 
-For repeated SSH access, prefer agent TTLs:
+For repeated SSH access, use agent TTLs only when `get_bridge_status` reports that
+`SSH_AUTH_SOCK` is ready:
 
 ```text
 ssh_agent_add(item_id: "...", ttl_seconds: 28800)
+```
+
+Normal commands and file transfers do not require an agent. The bridge creates a temporary
+`0600` private key and deletes it immediately after the operation.
+
+Recommended server workflow:
+
+```text
+find_ssh_targets(query: "US VPS")
+upload_files(item_id: "...", local_paths: ["/tmp/app"], remote_directory: "/tmp/releases")
+deploy_artifact_confirmation(
+  item_id: "...",
+  local_path: "/tmp/app",
+  remote_path: "/opt/app/app",
+  service: "app.service",
+  healthcheck_url: "http://127.0.0.1:8080/health"
+)
+# Ask the user to approve the returned plan, then call deploy_artifact with its token.
 ```
 
 ## Codex Plugin
@@ -121,10 +144,16 @@ The MCP server config is in `.mcp.json`:
 | `save_bw_api_key_to_keychain` | Save `BW_CLIENTID`, `BW_CLIENTSECRET`, and optional `BW_SERVER` to macOS Keychain |
 | `save_bw_session_to_keychain` | Save `BW_SESSION` to macOS Keychain |
 | `clear_keychain_secret` | Delete one supported value from macOS Keychain |
+| `sync_vault` | Refresh the local Bitwarden CLI cache |
+| `find_ssh_targets` | Sync, discover SSH items, and explain ready/blocked status |
 | `search_items` | Search vault item titles and return redacted summaries |
 | `get_item_summary` | Return a redacted summary for one item |
 | `ssh_agent_add` | Add an SSH key item to `ssh-agent` with a TTL |
 | `run_ssh` | Run an SSH command using a vault SSH key item |
+| `upload_files` | Upload explicitly named files with temporary credentials |
+| `download_files` | Download explicitly named files with temporary credentials |
+| `deploy_artifact_confirmation` | Preview a checksum-bound atomic deployment and get its confirmation token |
+| `deploy_artifact` | Upload, back up, replace, restart, health-check, and roll back an artifact |
 | `ssh_command_confirmation` | Get the confirmation token for a risky SSH command |
 
 ## Environment

@@ -2984,7 +2984,7 @@ var require_compile = __commonJS({
       const schOrFunc = root.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve.call(this, root, ref);
+      let _sch = resolve3.call(this, root, ref);
       if (_sch === void 0) {
         const schema = (_a3 = root.localRefs) === null || _a3 === void 0 ? void 0 : _a3[ref];
         const { schemaId } = this.opts;
@@ -3011,7 +3011,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve(root, ref) {
+    function resolve3(root, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -3642,7 +3642,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve(baseURI, relativeURI, options) {
+    function resolve3(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const resolved = resolveComponent(parse3(baseURI, schemelessOptions), parse3(relativeURI, schemelessOptions), schemelessOptions, true);
       schemelessOptions.skipEscape = true;
@@ -3900,7 +3900,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve,
+      resolve: resolve3,
       resolveComponent,
       equal,
       serialize,
@@ -28831,7 +28831,7 @@ var Protocol = class {
           return;
         }
         const pollInterval = task2.pollInterval ?? this._options?.defaultTaskPollInterval ?? 1e3;
-        await new Promise((resolve) => setTimeout(resolve, pollInterval));
+        await new Promise((resolve3) => setTimeout(resolve3, pollInterval));
         options?.signal?.throwIfAborted();
       }
     } catch (error51) {
@@ -28848,7 +28848,7 @@ var Protocol = class {
    */
   request(request, resultSchema, options) {
     const { relatedRequestId, resumptionToken, onresumptiontoken, task, relatedTask } = options ?? {};
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve3, reject) => {
       const earlyReject = (error51) => {
         reject(error51);
       };
@@ -28926,7 +28926,7 @@ var Protocol = class {
           if (!parseResult.success) {
             reject(parseResult.error);
           } else {
-            resolve(parseResult.data);
+            resolve3(parseResult.data);
           }
         } catch (error51) {
           reject(error51);
@@ -29187,12 +29187,12 @@ var Protocol = class {
       }
     } catch {
     }
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve3, reject) => {
       if (signal.aborted) {
         reject(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
         return;
       }
-      const timeoutId = setTimeout(resolve, interval);
+      const timeoutId = setTimeout(resolve3, interval);
       signal.addEventListener("abort", () => {
         clearTimeout(timeoutId);
         reject(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
@@ -30292,7 +30292,7 @@ var McpServer = class {
     let task = createTaskResult.task;
     const pollInterval = task.pollInterval ?? 5e3;
     while (task.status !== "completed" && task.status !== "failed" && task.status !== "cancelled") {
-      await new Promise((resolve) => setTimeout(resolve, pollInterval));
+      await new Promise((resolve3) => setTimeout(resolve3, pollInterval));
       const updatedTask = await extra.taskStore.getTask(taskId);
       if (!updatedTask) {
         throw new McpError(ErrorCode.InternalError, `Task ${taskId} not found during polling`);
@@ -30941,12 +30941,12 @@ var StdioServerTransport = class {
     this.onclose?.();
   }
   send(message) {
-    return new Promise((resolve) => {
+    return new Promise((resolve3) => {
       const json2 = serializeMessage(message);
       if (this._stdout.write(json2)) {
-        resolve();
+        resolve3();
       } else {
-        this._stdout.once("drain", resolve);
+        this._stdout.once("drain", resolve3);
       }
     });
   }
@@ -30955,7 +30955,7 @@ var StdioServerTransport = class {
 // src/cli.ts
 import { spawn } from "node:child_process";
 async function runCommand(command, args = [], options = {}) {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve3, reject) => {
     const child = spawn(command, args, {
       cwd: options.cwd,
       env: { ...process.env, ...options.env },
@@ -30978,7 +30978,7 @@ async function runCommand(command, args = [], options = {}) {
         stdout: Buffer.concat(stdout).toString("utf8"),
         stderr: Buffer.concat(stderr).toString("utf8") + (timedOut ? "\nCommand timed out." : "")
       };
-      resolve(result);
+      resolve3(result);
     });
     if (options.input) {
       child.stdin.write(options.input);
@@ -31003,6 +31003,13 @@ async function binaryStatus(binary) {
 // src/redact.ts
 var PRIVATE_KEY_BLOCK = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g;
 var COMMON_TOKEN = /\b(?:sk-[A-Za-z0-9_-]{16,}|[A-Za-z0-9_=-]{32,}\.[A-Za-z0-9_=-]{16,}\.[A-Za-z0-9_=-]{16,})\b/g;
+var SAFE_SECRET_METADATA = /* @__PURE__ */ new Set([
+  "allowed",
+  "blockedreason",
+  "fieldnames",
+  "hassshkey",
+  "publickeyfingerprint"
+]);
 function redact(text) {
   return text.replace(PRIVATE_KEY_BLOCK, "[REDACTED_PRIVATE_KEY]").replace(COMMON_TOKEN, "[REDACTED_TOKEN]");
 }
@@ -31016,7 +31023,7 @@ function redactObject(value) {
   if (value && typeof value === "object") {
     const result = {};
     for (const [key, item] of Object.entries(value)) {
-      if (/password|secret|token|private|key|session|clientid|client_id/i.test(key)) {
+      if (!SAFE_SECRET_METADATA.has(key.toLowerCase()) && /password|secret|token|private|key|session|clientid|client_id/i.test(key)) {
         result[key] = "[REDACTED]";
       } else {
         result[key] = redactObject(item);
@@ -31091,6 +31098,17 @@ var BitwardenCli = class {
       message: "bw login --apikey completed. If the vault is locked, run bw unlock locally and expose BW_SESSION to Codex."
     };
   }
+  async sync() {
+    const result = await runCommand("bw", ["sync"], {
+      env: this.env,
+      timeoutMs: 3e4
+    });
+    assertSuccess(result, "bw sync");
+    return {
+      status: "synced",
+      message: redact(result.stdout || result.stderr).trim() || "Vault synchronized."
+    };
+  }
   async listItems(search) {
     const args = ["list", "items"];
     if (search) {
@@ -31121,6 +31139,633 @@ var BitwardenCli = class {
 function assertSuccess(result, label) {
   if (result.exitCode !== 0) {
     throw new Error(`${label} failed: ${redact(result.stderr || result.stdout).trim()}`);
+  }
+}
+
+// src/deployment.ts
+import { createHash as createHash2 } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { stat as stat2 } from "node:fs/promises";
+import { basename as basename2, dirname, resolve as resolve2 } from "node:path";
+
+// src/ssh.ts
+import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createHash, randomUUID } from "node:crypto";
+var DANGEROUS_PATTERNS = [
+  /\brm\s+-[^\n]*r[^\n]*f\b/,
+  /\bdd\s+.*\bof=/,
+  /\bmkfs(\.\w+)?\b/,
+  /\bshutdown\b/,
+  /\bpoweroff\b/,
+  /\breboot\b/,
+  /\bsystemctl\s+(?:stop|restart|disable)\b/,
+  /\bsystemctl\s+(?:start|reload|enable|mask|unmask)\b/,
+  /\b(?:install|mv)\s+[^\n]*(?:\/etc\/|\/opt\/|\/usr\/|\/var\/)\b/,
+  /\bdocker(?:\s+compose)?\s+(?:up|down|restart|rm|kill)\b/,
+  /\b(?:apt|apt-get|dnf|yum|apk)\s+(?:install|remove|upgrade|update)\b/,
+  /\biptables\b/,
+  /\bufw\s+(?:disable|reset|delete)\b/
+];
+function commandConfirmation(alias, command) {
+  const digest = createHash("sha256").update(command).digest("hex").slice(0, 12);
+  return `run:${alias}:${digest}`;
+}
+function isDangerousCommand(command) {
+  return DANGEROUS_PATTERNS.some((pattern) => pattern.test(command));
+}
+async function writeTemporaryPrivateKey(privateKey) {
+  const dir = join(tmpdir(), "codex-vaultwarden-bridge");
+  await mkdir(dir, { recursive: true, mode: 448 });
+  const path = join(dir, `identity-${randomUUID()}`);
+  await writeFile(path, privateKey.endsWith("\n") ? privateKey : `${privateKey}
+`, {
+    mode: 384
+  });
+  await chmod(path, 384);
+  return path;
+}
+async function addTargetToSshAgent(target, ttlSeconds) {
+  const keyPath = await writeTemporaryPrivateKey(target.privateKey);
+  try {
+    const result = await runCommand("ssh-add", ["-t", String(ttlSeconds), keyPath], {
+      timeoutMs: 1e4
+    });
+    if (result.exitCode !== 0) {
+      throw new Error(redact(result.stderr || result.stdout).trim());
+    }
+    return {
+      alias: target.alias,
+      host: target.host,
+      user: target.user,
+      port: target.port,
+      ttlSeconds,
+      output: redact(result.stdout || result.stderr).trim()
+    };
+  } finally {
+    await rm(keyPath, { force: true });
+  }
+}
+async function runSshCommand(target, command, options = {}) {
+  if (isDangerousCommand(command)) {
+    const expected = commandConfirmation(target.alias, command);
+    if (options.confirm !== expected) {
+      throw new Error(`Dangerous command confirmation required. Expected: ${expected}`);
+    }
+  }
+  const keyPath = options.useAgent ? void 0 : await writeTemporaryPrivateKey(target.privateKey);
+  try {
+    const args = [
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "StrictHostKeyChecking=accept-new",
+      "-p",
+      String(target.port)
+    ];
+    if (keyPath) {
+      args.push("-i", keyPath, "-o", "IdentitiesOnly=yes");
+    }
+    args.push(`${target.user}@${target.host}`, command);
+    const result = await runCommand("ssh", args, {
+      timeoutMs: options.timeoutMs ?? 3e4
+    });
+    return {
+      alias: target.alias,
+      host: target.host,
+      user: target.user,
+      port: target.port,
+      exitCode: result.exitCode,
+      stdout: redact(result.stdout),
+      stderr: redact(result.stderr)
+    };
+  } finally {
+    if (keyPath) {
+      await rm(keyPath, { force: true });
+    }
+  }
+}
+
+// src/transfer.ts
+import { access, rm as rm2, stat } from "node:fs/promises";
+import { basename, resolve } from "node:path";
+async function uploadFiles(target, localPaths, remoteDirectory, options = {}, runner = runCommand) {
+  validateTransferCount(localPaths);
+  const directory = validateRemotePath(remoteDirectory, "remote directory");
+  const absolutePaths = [];
+  const fileNames = [];
+  for (const localPath of localPaths) {
+    const absolutePath = resolve(localPath);
+    const details = await stat(absolutePath);
+    if (!details.isFile()) {
+      throw new Error(`Upload source is not a regular file: ${absolutePath}`);
+    }
+    const fileName = basename(absolutePath);
+    validateSafeFileName(fileName);
+    absolutePaths.push(absolutePath);
+    fileNames.push(fileName);
+  }
+  const keyPath = await writeTemporaryPrivateKey(target.privateKey);
+  try {
+    if (!options.overwrite) {
+      const remotePaths = fileNames.map((name) => joinRemote(directory, name));
+      const check2 = remotePaths.map((path) => `[ ! -e ${shellQuote(path)} ]`).join(" && ");
+      const result2 = await runner("ssh", [
+        ...sshIdentityArgs(target, keyPath),
+        `${target.user}@${target.host}`,
+        check2
+      ], { timeoutMs: options.timeoutMs ?? 3e4 });
+      if (result2.exitCode !== 0) {
+        throw new Error("Upload destination already contains one or more files. Set overwrite=true to replace them.");
+      }
+    }
+    const destination = `${target.user}@${target.host}:${ensureTrailingSlash(directory)}`;
+    const result = await runner("scp", [
+      ...scpIdentityArgs(target, keyPath),
+      ...absolutePaths,
+      destination
+    ], { timeoutMs: options.timeoutMs ?? 3e5 });
+    assertTransferSuccess(result, "scp upload");
+    return {
+      alias: target.alias,
+      host: target.host,
+      direction: "upload",
+      files: fileNames,
+      destination: directory,
+      output: redact(result.stdout || result.stderr).trim()
+    };
+  } finally {
+    await rm2(keyPath, { force: true });
+  }
+}
+async function uploadFileToPath(target, localPath, remotePath, options = {}, runner = runCommand) {
+  const absolutePath = resolve(localPath);
+  const details = await stat(absolutePath);
+  if (!details.isFile()) {
+    throw new Error(`Upload source is not a regular file: ${absolutePath}`);
+  }
+  const destinationPath = validateRemotePath(remotePath, "remote path");
+  const keyPath = await writeTemporaryPrivateKey(target.privateKey);
+  try {
+    const result = await runner("scp", [
+      ...scpIdentityArgs(target, keyPath),
+      absolutePath,
+      `${target.user}@${target.host}:${destinationPath}`
+    ], { timeoutMs: options.timeoutMs ?? 3e5 });
+    assertTransferSuccess(result, "scp upload");
+    return {
+      alias: target.alias,
+      host: target.host,
+      direction: "upload",
+      files: [basename(absolutePath)],
+      destination: destinationPath,
+      output: redact(result.stdout || result.stderr).trim()
+    };
+  } finally {
+    await rm2(keyPath, { force: true });
+  }
+}
+async function downloadFiles(target, remotePaths, localDirectory, options = {}, runner = runCommand) {
+  validateTransferCount(remotePaths);
+  const destinationDirectory = resolve(localDirectory);
+  const destinationDetails = await stat(destinationDirectory);
+  if (!destinationDetails.isDirectory()) {
+    throw new Error(`Download destination is not a directory: ${destinationDirectory}`);
+  }
+  const safeRemotePaths = remotePaths.map((path) => validateRemotePath(path, "remote path"));
+  const fileNames = safeRemotePaths.map((path) => basename(path));
+  fileNames.forEach(validateSafeFileName);
+  if (!options.overwrite) {
+    for (const fileName of fileNames) {
+      try {
+        await access(resolve(destinationDirectory, fileName));
+        throw new Error(`Download destination already exists: ${fileName}`);
+      } catch (error51) {
+        if (error51 instanceof Error && error51.message.startsWith("Download destination already exists:")) {
+          throw error51;
+        }
+        if (!isMissingFileError(error51)) {
+          throw error51;
+        }
+      }
+    }
+  }
+  const keyPath = await writeTemporaryPrivateKey(target.privateKey);
+  try {
+    const sources = safeRemotePaths.map((path) => `${target.user}@${target.host}:${path}`);
+    const result = await runner("scp", [
+      ...scpIdentityArgs(target, keyPath),
+      ...sources,
+      destinationDirectory
+    ], { timeoutMs: options.timeoutMs ?? 3e5 });
+    assertTransferSuccess(result, "scp download");
+    return {
+      alias: target.alias,
+      host: target.host,
+      direction: "download",
+      files: fileNames,
+      destination: destinationDirectory,
+      output: redact(result.stdout || result.stderr).trim()
+    };
+  } finally {
+    await rm2(keyPath, { force: true });
+  }
+}
+function validateRemotePath(path, label) {
+  if (!path.startsWith("/") || !/^\/[A-Za-z0-9._~/-]+$/.test(path)) {
+    throw new Error(`${label} must be an absolute path using only letters, numbers, '.', '_', '~', '-', and '/'.`);
+  }
+  if (path.split("/").includes("..")) {
+    throw new Error(`${label} must not contain '..' path segments.`);
+  }
+  return path.replace(/\/$/, "") || "/";
+}
+function shellQuote(value) {
+  return `'${value.replace(/'/g, `'"'"'`)}'`;
+}
+function validateTransferCount(paths) {
+  if (paths.length === 0 || paths.length > 20) {
+    throw new Error("Provide between 1 and 20 files per transfer.");
+  }
+}
+function validateSafeFileName(fileName) {
+  if (!/^[A-Za-z0-9._-]+$/.test(fileName) || fileName === "." || fileName === "..") {
+    throw new Error(`File name is not safe for remote transfer: ${fileName}`);
+  }
+}
+function sshIdentityArgs(target, keyPath) {
+  return [
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=accept-new",
+    "-p",
+    String(target.port),
+    "-i",
+    keyPath,
+    "-o",
+    "IdentitiesOnly=yes"
+  ];
+}
+function scpIdentityArgs(target, keyPath) {
+  return [
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=accept-new",
+    "-P",
+    String(target.port),
+    "-i",
+    keyPath,
+    "-o",
+    "IdentitiesOnly=yes"
+  ];
+}
+function joinRemote(directory, fileName) {
+  return directory === "/" ? `/${fileName}` : `${directory}/${fileName}`;
+}
+function ensureTrailingSlash(path) {
+  return path.endsWith("/") ? path : `${path}/`;
+}
+function assertTransferSuccess(result, label) {
+  if (result.exitCode !== 0) {
+    throw new Error(`${label} failed: ${redact(result.stderr || result.stdout).trim()}`);
+  }
+}
+function isMissingFileError(error51) {
+  return Boolean(
+    error51 && typeof error51 === "object" && "code" in error51 && error51.code === "ENOENT"
+  );
+}
+
+// src/deployment.ts
+async function createDeploymentPlan(target, request) {
+  const localPath = resolve2(request.localPath);
+  const details = await stat2(localPath);
+  if (!details.isFile()) {
+    throw new Error(`Deployment artifact is not a regular file: ${localPath}`);
+  }
+  const artifactName = basename2(localPath);
+  if (!/^[A-Za-z0-9._-]+$/.test(artifactName)) {
+    throw new Error(`Deployment artifact has an unsafe file name: ${artifactName}`);
+  }
+  const remotePath = validateRemotePath(request.remotePath, "remote path");
+  if (remotePath === "/") {
+    throw new Error("remote path must point to a file, not '/'.");
+  }
+  const backupDirectory = validateRemotePath(
+    request.backupDirectory ?? `${dirname(remotePath)}/backups`,
+    "backup directory"
+  );
+  const service = validateOptionalName(request.service, "service");
+  const owner = validateOptionalName(request.owner, "owner");
+  const group = validateOptionalName(request.group, "group");
+  const mode = request.mode ?? "0755";
+  if (!/^0[0-7]{3}$/.test(mode)) {
+    throw new Error("mode must be a four-digit octal value such as 0755 or 0644.");
+  }
+  const healthcheckUrl = validateHealthcheckUrl(request.healthcheckUrl);
+  const artifactSha256 = await sha256File(localPath);
+  const base = {
+    alias: target.alias,
+    host: target.host,
+    localPath,
+    artifactName,
+    artifactBytes: details.size,
+    artifactSha256,
+    remotePath,
+    backupDirectory,
+    service,
+    healthcheckUrl,
+    owner,
+    group,
+    mode
+  };
+  const digest = createHash2("sha256").update(JSON.stringify(base)).digest("hex").slice(0, 12);
+  return {
+    ...base,
+    stagingPath: `/tmp/codex-vaultwarden-bridge-${digest}-${basename2(remotePath)}`
+  };
+}
+function deploymentConfirmation(plan) {
+  const digest = createHash2("sha256").update(JSON.stringify(plan)).digest("hex").slice(0, 12);
+  return `deploy:${plan.alias}:${digest}`;
+}
+function buildDeploymentScript(plan) {
+  const nextPath = `${plan.remotePath}.next-${plan.artifactSha256.slice(0, 12)}`;
+  const installArgs = ["install", "-m", plan.mode];
+  if (plan.owner) installArgs.push("-o", plan.owner);
+  if (plan.group) installArgs.push("-g", plan.group);
+  installArgs.push(plan.stagingPath, nextPath);
+  const serviceRestart = plan.service ? `systemctl restart ${shellQuote(plan.service)}` : ":";
+  const rollbackRestart = plan.service ? `systemctl restart ${shellQuote(plan.service)} || true` : ":";
+  const healthcheck = plan.healthcheckUrl ? [
+    "healthy=0",
+    "attempt=1",
+    'while [ "$attempt" -le 15 ]; do',
+    `  if curl -fsS --max-time 5 -o /dev/null ${shellQuote(plan.healthcheckUrl)}; then healthy=1; break; fi`,
+    "  sleep 2",
+    "  attempt=$((attempt + 1))",
+    "done",
+    `[ "$healthy" -eq 1 ] || { echo 'healthcheck=failed'; exit 95; }`
+  ].join("\n") : "healthcheck_skipped=1";
+  return [
+    "set -eu",
+    `target=${shellQuote(plan.remotePath)}`,
+    `staging=${shellQuote(plan.stagingPath)}`,
+    `next=${shellQuote(nextPath)}`,
+    `backup_dir=${shellQuote(plan.backupDirectory)}`,
+    `expected_sha=${shellQuote(plan.artifactSha256)}`,
+    "backup=''",
+    "had_target=0",
+    "deployed=0",
+    'cleanup() { rm -f "$staging" "$next"; }',
+    "rollback() {",
+    '  if [ "$deployed" -eq 1 ]; then',
+    '    if [ "$had_target" -eq 1 ]; then cp -p "$backup" "$target"; else rm -f "$target"; fi',
+    `    ${rollbackRestart}`,
+    "    echo 'rollback=completed'",
+    "  fi",
+    "}",
+    'on_exit() { code=$?; if [ "$code" -ne 0 ]; then rollback; fi; cleanup; exit "$code"; }',
+    "trap on_exit EXIT",
+    "trap 'exit 129' HUP",
+    "trap 'exit 130' INT",
+    "trap 'exit 143' TERM",
+    `actual_sha=$(sha256sum "$staging" | awk '{print $1}')`,
+    `[ "$actual_sha" = "$expected_sha" ] || { echo 'sha256=mismatch'; exit 91; }`,
+    'mkdir -p "$backup_dir"',
+    'if [ -e "$target" ]; then',
+    "  had_target=1",
+    "  timestamp=$(date -u +%Y%m%dT%H%M%SZ)",
+    '  backup="$backup_dir/$(basename "$target").$timestamp.bak"',
+    '  cp -p "$target" "$backup"',
+    "fi",
+    installArgs.map(shellQuote).join(" "),
+    'mv -f "$next" "$target"',
+    "deployed=1",
+    serviceRestart,
+    healthcheck,
+    "deployed=0",
+    "cleanup",
+    "trap - EXIT HUP INT TERM",
+    "echo 'deployment=completed'",
+    'echo "sha256=$actual_sha"',
+    'if [ -n "$backup" ]; then echo "backup=$backup"; fi'
+  ].join("\n");
+}
+async function deployArtifact(target, request, confirm, timeoutMs = 3e5) {
+  const plan = await createDeploymentPlan(target, request);
+  const expected = deploymentConfirmation(plan);
+  if (confirm !== expected) {
+    throw new Error(`Deployment confirmation required. Expected: ${expected}`);
+  }
+  await uploadFileToPath(target, plan.localPath, plan.stagingPath, { timeoutMs });
+  const command = buildDeploymentScript(plan);
+  const result = await runSshCommand(target, command, {
+    timeoutMs,
+    confirm: commandConfirmation(target.alias, command)
+  });
+  if (result.exitCode !== 0) {
+    const details = redact(result.stderr || result.stdout).trim();
+    throw new Error(`Deployment failed after rollback handling: ${details || `exit code ${result.exitCode}`}`);
+  }
+  return {
+    plan,
+    exitCode: result.exitCode,
+    stdout: result.stdout,
+    stderr: result.stderr
+  };
+}
+async function sha256File(path) {
+  return new Promise((resolveHash, reject) => {
+    const hash2 = createHash2("sha256");
+    const stream = createReadStream(path);
+    stream.on("error", reject);
+    stream.on("data", (chunk) => hash2.update(chunk));
+    stream.on("end", () => resolveHash(hash2.digest("hex")));
+  });
+}
+function validateOptionalName(value, label) {
+  if (value === void 0) return void 0;
+  if (!/^[A-Za-z0-9@_.-]+$/.test(value)) {
+    throw new Error(`${label} contains unsupported characters.`);
+  }
+  return value;
+}
+function validateHealthcheckUrl(value) {
+  if (value === void 0) return void 0;
+  const url2 = new URL(value);
+  if (url2.protocol !== "http:" && url2.protocol !== "https:") {
+    throw new Error("healthcheck URL must use http or https.");
+  }
+  if (url2.username || url2.password) {
+    throw new Error("healthcheck URL must not contain credentials.");
+  }
+  return url2.toString();
+}
+
+// src/vault.ts
+function summarizeItem(item, policy) {
+  const record2 = asRecord(item);
+  const login = asRecord(record2.login);
+  const fields = getFields(record2);
+  const allowed = isAllowedItem(record2, policy);
+  const summary = {
+    id: stringValue(record2.id),
+    name: stringValue(record2.name),
+    type: typeof record2.type === "number" ? record2.type : void 0,
+    folderId: typeof record2.folderId === "string" ? record2.folderId : null,
+    collectionIds: Array.isArray(record2.collectionIds) ? record2.collectionIds.filter((value) => typeof value === "string") : void 0,
+    loginUsername: typeof login.username === "string" ? login.username : void 0,
+    uriHosts: uriHosts(login),
+    fieldNames: fields.map((field) => field.name).filter(Boolean),
+    hasSshKey: Boolean(extractPrivateKey(record2)),
+    allowed
+  };
+  if (!allowed) {
+    summary.blockedReason = `Add ${policy.allowedTag} to notes or a custom field named codex, tag, or tags.`;
+  }
+  return summary;
+}
+function isAllowedItem(item, policy) {
+  if (!policy.requireTag) {
+    return true;
+  }
+  const record2 = asRecord(item);
+  const notes = typeof record2.notes === "string" ? record2.notes : "";
+  if (notes.split(/[,;\s]+/).includes(policy.allowedTag)) {
+    return true;
+  }
+  return getFields(record2).some((field) => {
+    const name = field.name.toLowerCase();
+    const value = String(field.value ?? "");
+    return (name === "codex" || name === "tags" || name === "tag") && value.split(/[,\s]+/).includes(policy.allowedTag);
+  });
+}
+function extractSshTarget(item, policy) {
+  const record2 = asRecord(item);
+  if (!isAllowedItem(record2, policy)) {
+    throw new Error(
+      `Vault item is not allowed for Codex use. Add ${policy.allowedTag} to notes or a custom field.`
+    );
+  }
+  const alias = stringValue(record2.name);
+  const login = asRecord(record2.login);
+  const host = firstField(record2, ["host", "hostname", "ssh_host", "server", "ip"]) ?? firstUriHost(login);
+  const user = firstField(record2, ["user", "username", "ssh_user", "login_user"]) ?? (typeof login.username === "string" ? login.username : void 0);
+  const portRaw = firstField(record2, ["port", "ssh_port"]) ?? "22";
+  const port = Number.parseInt(portRaw, 10);
+  const privateKey = extractPrivateKey(record2);
+  const publicKey = firstField(record2, ["ssh_public_key", "public_key"]) ?? stringFromPath(record2, ["sshKey", "publicKey"]);
+  if (!host) throw new Error(`Vault item "${alias}" does not include an SSH host.`);
+  if (!user) throw new Error(`Vault item "${alias}" does not include an SSH user.`);
+  if (!/^[A-Za-z0-9:][A-Za-z0-9._:-]*$/.test(host)) {
+    throw new Error(`Vault item "${alias}" has an unsafe SSH host.`);
+  }
+  if (!/^[A-Za-z0-9._-]+$/.test(user)) {
+    throw new Error(`Vault item "${alias}" has an unsafe SSH user.`);
+  }
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error(`Vault item "${alias}" has an invalid SSH port.`);
+  }
+  if (!privateKey) throw new Error(`Vault item "${alias}" does not include an SSH private key.`);
+  return { alias, host, user, port, privateKey, publicKey };
+}
+function extractPrivateKey(record2) {
+  return stringFromPath(record2, ["sshKey", "privateKey"]) ?? firstField(record2, [
+    "ssh_private_key",
+    "private_key",
+    "identity_private_key",
+    "identity_file"
+  ]) ?? privateKeyFromNotes(record2);
+}
+function privateKeyFromNotes(record2) {
+  if (typeof record2.notes !== "string") {
+    return void 0;
+  }
+  const match = record2.notes.match(
+    /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/
+  );
+  return match?.[0];
+}
+function firstField(record2, names) {
+  const wanted = new Set(names.map((name) => name.toLowerCase()));
+  for (const field of getFields(record2)) {
+    if (wanted.has(field.name.toLowerCase()) && field.value) {
+      return String(field.value);
+    }
+  }
+  return void 0;
+}
+function getFields(record2) {
+  if (!Array.isArray(record2.fields)) {
+    return [];
+  }
+  return record2.fields.filter((field) => Boolean(field && typeof field === "object")).map((field) => ({
+    name: typeof field.name === "string" ? field.name : "",
+    value: field.value
+  }));
+}
+function uriHosts(login) {
+  if (!Array.isArray(login.uris)) {
+    return void 0;
+  }
+  const hosts = login.uris.map((uri) => asRecord(uri).uri).filter((uri) => typeof uri === "string").map(hostFromUri).filter((host) => Boolean(host));
+  return hosts.length ? hosts : void 0;
+}
+function firstUriHost(login) {
+  return uriHosts(login)?.[0];
+}
+function hostFromUri(uri) {
+  try {
+    return new URL(uri).hostname;
+  } catch {
+    return uri.includes(":") ? uri.split(":")[0] : uri;
+  }
+}
+function stringFromPath(record2, path) {
+  let value = record2;
+  for (const key of path) {
+    value = asRecord(value)[key];
+  }
+  return typeof value === "string" && value ? value : void 0;
+}
+function stringValue(value) {
+  return typeof value === "string" ? value : "";
+}
+function asRecord(value) {
+  return value && typeof value === "object" ? value : {};
+}
+
+// src/discovery.ts
+async function discoverSshTargets(bw, policy, options = {}) {
+  const sync = options.sync === false ? { attempted: false, ok: true } : await trySyncVault(bw);
+  const items = await bw.listItems(options.query);
+  const targets = items.map((item) => summarizeItem(item, policy)).filter((item) => item.hasSshKey);
+  const readyCount = targets.filter((item) => item.allowed).length;
+  const blockedCount = targets.length - readyCount;
+  let guidance = "SSH targets are ready for use.";
+  if (targets.length === 0) {
+    guidance = "No SSH key items matched. Try a broader title query.";
+  } else if (readyCount === 0) {
+    guidance = `Matching SSH items are blocked. Add ${policy.allowedTag} to the selected item's notes or tags field.`;
+  } else if (blockedCount > 0) {
+    guidance = `${readyCount} SSH target(s) are ready; ${blockedCount} matching target(s) still need ${policy.allowedTag}.`;
+  }
+  return { sync, targets, readyCount, blockedCount, guidance };
+}
+async function trySyncVault(bw) {
+  try {
+    const result = await bw.sync();
+    return { attempted: true, ok: true, message: result.message };
+  } catch (error51) {
+    return {
+      attempted: true,
+      ok: false,
+      message: redact(error51 instanceof Error ? error51.message : String(error51))
+    };
   }
 }
 
@@ -31349,242 +31994,31 @@ function assertKeychainAvailable() {
   }
 }
 
-// src/ssh.ts
-import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createHash, randomUUID } from "node:crypto";
-var DANGEROUS_PATTERNS = [
-  /\brm\s+-[^\n]*r[^\n]*f\b/,
-  /\bdd\s+.*\bof=/,
-  /\bmkfs(\.\w+)?\b/,
-  /\bshutdown\b/,
-  /\bpoweroff\b/,
-  /\breboot\b/,
-  /\bsystemctl\s+(?:stop|restart|disable)\b/,
-  /\biptables\b/,
-  /\bufw\s+(?:disable|reset|delete)\b/
-];
-function commandConfirmation(alias, command) {
-  const digest = createHash("sha256").update(command).digest("hex").slice(0, 12);
-  return `run:${alias}:${digest}`;
-}
-function isDangerousCommand(command) {
-  return DANGEROUS_PATTERNS.some((pattern) => pattern.test(command));
-}
-async function writeTemporaryPrivateKey(privateKey) {
-  const dir = join(tmpdir(), "codex-vaultwarden-bridge");
-  await mkdir(dir, { recursive: true, mode: 448 });
-  const path = join(dir, `identity-${randomUUID()}`);
-  await writeFile(path, privateKey.endsWith("\n") ? privateKey : `${privateKey}
-`, {
-    mode: 384
-  });
-  await chmod(path, 384);
-  return path;
-}
-async function addTargetToSshAgent(target, ttlSeconds) {
-  const keyPath = await writeTemporaryPrivateKey(target.privateKey);
-  try {
-    const result = await runCommand("ssh-add", ["-t", String(ttlSeconds), keyPath], {
-      timeoutMs: 1e4
-    });
-    if (result.exitCode !== 0) {
-      throw new Error(redact(result.stderr || result.stdout).trim());
-    }
-    return {
-      alias: target.alias,
-      host: target.host,
-      user: target.user,
-      port: target.port,
-      ttlSeconds,
-      output: redact(result.stdout || result.stderr).trim()
-    };
-  } finally {
-    await rm(keyPath, { force: true });
-  }
-}
-async function runSshCommand(target, command, options = {}) {
-  if (isDangerousCommand(command)) {
-    const expected = commandConfirmation(target.alias, command);
-    if (options.confirm !== expected) {
-      throw new Error(`Dangerous command confirmation required. Expected: ${expected}`);
-    }
-  }
-  const keyPath = options.useAgent ? void 0 : await writeTemporaryPrivateKey(target.privateKey);
-  try {
-    const args = [
-      "-o",
-      "BatchMode=yes",
-      "-o",
-      "StrictHostKeyChecking=accept-new",
-      "-p",
-      String(target.port)
-    ];
-    if (keyPath) {
-      args.push("-i", keyPath, "-o", "IdentitiesOnly=yes");
-    }
-    args.push(`${target.user}@${target.host}`, command);
-    const result = await runCommand("ssh", args, {
-      timeoutMs: options.timeoutMs ?? 3e4
-    });
-    return {
-      alias: target.alias,
-      host: target.host,
-      user: target.user,
-      port: target.port,
-      exitCode: result.exitCode,
-      stdout: redact(result.stdout),
-      stderr: redact(result.stderr)
-    };
-  } finally {
-    if (keyPath) {
-      await rm(keyPath, { force: true });
-    }
-  }
-}
-
-// src/vault.ts
-function summarizeItem(item, policy) {
-  const record2 = asRecord(item);
-  const login = asRecord(record2.login);
-  const fields = getFields(record2);
-  return {
-    id: stringValue(record2.id),
-    name: stringValue(record2.name),
-    type: typeof record2.type === "number" ? record2.type : void 0,
-    folderId: typeof record2.folderId === "string" ? record2.folderId : null,
-    collectionIds: Array.isArray(record2.collectionIds) ? record2.collectionIds.filter((value) => typeof value === "string") : void 0,
-    loginUsername: typeof login.username === "string" ? login.username : void 0,
-    uriHosts: uriHosts(login),
-    fieldNames: fields.map((field) => field.name).filter(Boolean),
-    hasSshKey: Boolean(extractPrivateKey(record2)),
-    allowed: isAllowedItem(record2, policy)
-  };
-}
-function isAllowedItem(item, policy) {
-  if (!policy.requireTag) {
-    return true;
-  }
-  const record2 = asRecord(item);
-  const notes = typeof record2.notes === "string" ? record2.notes : "";
-  if (notes.includes(policy.allowedTag)) {
-    return true;
-  }
-  return getFields(record2).some((field) => {
-    const name = field.name.toLowerCase();
-    const value = String(field.value ?? "");
-    return (name === "codex" || name === "tags" || name === "tag") && value.split(/[,\s]+/).includes(policy.allowedTag);
-  });
-}
-function extractSshTarget(item, policy) {
-  const record2 = asRecord(item);
-  if (!isAllowedItem(record2, policy)) {
-    throw new Error(
-      `Vault item is not allowed for Codex use. Add ${policy.allowedTag} to notes or a custom field.`
-    );
-  }
-  const alias = stringValue(record2.name);
-  const login = asRecord(record2.login);
-  const host = firstField(record2, ["host", "hostname", "ssh_host", "server", "ip"]) ?? firstUriHost(login);
-  const user = firstField(record2, ["user", "username", "ssh_user", "login_user"]) ?? (typeof login.username === "string" ? login.username : void 0);
-  const portRaw = firstField(record2, ["port", "ssh_port"]) ?? "22";
-  const port = Number.parseInt(portRaw, 10);
-  const privateKey = extractPrivateKey(record2);
-  const publicKey = firstField(record2, ["ssh_public_key", "public_key"]) ?? stringFromPath(record2, ["sshKey", "publicKey"]);
-  if (!host) throw new Error(`Vault item "${alias}" does not include an SSH host.`);
-  if (!user) throw new Error(`Vault item "${alias}" does not include an SSH user.`);
-  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-    throw new Error(`Vault item "${alias}" has an invalid SSH port.`);
-  }
-  if (!privateKey) throw new Error(`Vault item "${alias}" does not include an SSH private key.`);
-  return { alias, host, user, port, privateKey, publicKey };
-}
-function extractPrivateKey(record2) {
-  return stringFromPath(record2, ["sshKey", "privateKey"]) ?? firstField(record2, [
-    "ssh_private_key",
-    "private_key",
-    "identity_private_key",
-    "identity_file"
-  ]) ?? privateKeyFromNotes(record2);
-}
-function privateKeyFromNotes(record2) {
-  if (typeof record2.notes !== "string") {
-    return void 0;
-  }
-  const match = record2.notes.match(
-    /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/
-  );
-  return match?.[0];
-}
-function firstField(record2, names) {
-  const wanted = new Set(names.map((name) => name.toLowerCase()));
-  for (const field of getFields(record2)) {
-    if (wanted.has(field.name.toLowerCase()) && field.value) {
-      return String(field.value);
-    }
-  }
-  return void 0;
-}
-function getFields(record2) {
-  if (!Array.isArray(record2.fields)) {
-    return [];
-  }
-  return record2.fields.filter((field) => Boolean(field && typeof field === "object")).map((field) => ({
-    name: typeof field.name === "string" ? field.name : "",
-    value: field.value
-  }));
-}
-function uriHosts(login) {
-  if (!Array.isArray(login.uris)) {
-    return void 0;
-  }
-  const hosts = login.uris.map((uri) => asRecord(uri).uri).filter((uri) => typeof uri === "string").map(hostFromUri).filter((host) => Boolean(host));
-  return hosts.length ? hosts : void 0;
-}
-function firstUriHost(login) {
-  return uriHosts(login)?.[0];
-}
-function hostFromUri(uri) {
-  try {
-    return new URL(uri).hostname;
-  } catch {
-    return uri.includes(":") ? uri.split(":")[0] : uri;
-  }
-}
-function stringFromPath(record2, path) {
-  let value = record2;
-  for (const key of path) {
-    value = asRecord(value)[key];
-  }
-  return typeof value === "string" && value ? value : void 0;
-}
-function stringValue(value) {
-  return typeof value === "string" ? value : "";
-}
-function asRecord(value) {
-  return value && typeof value === "object" ? value : {};
-}
-
 // src/server.ts
 function buildServer(env = process.env) {
   const server = new McpServer({
     name: "codex-vaultwarden-bridge",
-    version: "0.1.0"
+    version: "0.2.0"
   });
   const policy = loadPolicy(env);
   registerReadTool(server, "get_bridge_status", "Show bw, ssh, and ssh-agent status.", {}, async () => {
     const effectiveEnv = await buildEffectiveBwEnv(env, { ignoreKeychainErrors: true });
     const bw = new BitwardenCli(effectiveEnv);
-    const [bwStatus, sshStatus, sshAddStatus] = await Promise.all([
+    const [bwStatus, sshStatus, sshAddStatus, scpStatus] = await Promise.all([
       bw.status(),
       binaryStatus("ssh"),
-      binaryStatus("ssh-add")
+      binaryStatus("ssh-add"),
+      binaryStatus("scp")
     ]);
     return {
       bitwarden: bwStatus,
       ssh: sshStatus,
       sshAdd: sshAddStatus,
+      scp: scpStatus,
+      sshAgent: {
+        ready: Boolean(effectiveEnv.SSH_AUTH_SOCK),
+        guidance: effectiveEnv.SSH_AUTH_SOCK ? "ssh-agent is available for optional repeated access." : "ssh-agent is not available. run_ssh, upload_files, download_files, and deploy_artifact will use temporary 0600 keys automatically."
+      },
       policy,
       keychain: await getKeychainStatus(env),
       environment: environmentStatus(env)
@@ -31722,6 +32156,37 @@ function buildServer(env = process.env) {
     },
     async (args) => wrap(() => deleteKeychainSecret(args.name, env))
   );
+  server.registerTool(
+    "sync_vault",
+    {
+      title: "Synchronize Vaultwarden cache",
+      description: "Synchronize the local Bitwarden CLI cache with Vaultwarden. No secret values are returned.",
+      inputSchema: {},
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true
+      }
+    },
+    async () => wrap(async () => {
+      const bwEnv = await buildEffectiveBwEnv(env);
+      return new BitwardenCli(bwEnv).sync();
+    })
+  );
+  registerReadTool(
+    server,
+    "find_ssh_targets",
+    "Synchronize the vault, find SSH key items, and return ready or blocked targets with actionable guidance.",
+    {
+      query: external_exports.string().optional(),
+      sync: external_exports.boolean().optional()
+    },
+    async (args) => {
+      const bw = new BitwardenCli(await buildEffectiveBwEnv(env));
+      return discoverSshTargets(bw, policy, { query: args.query, sync: args.sync });
+    }
+  );
   registerReadTool(
     server,
     "search_items",
@@ -31765,6 +32230,11 @@ function buildServer(env = process.env) {
       }
     },
     async (args) => wrap(async () => {
+      if (!env.SSH_AUTH_SOCK) {
+        throw new Error(
+          "ssh-agent is not available because SSH_AUTH_SOCK is unset. Use run_ssh or the file transfer tools; they use temporary 0600 keys automatically."
+        );
+      }
       const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
       const target = extractSshTarget(item, policy);
       return addTargetToSshAgent(target, args.ttl_seconds ?? defaultTtl(env));
@@ -31790,6 +32260,11 @@ function buildServer(env = process.env) {
       }
     },
     async (args) => wrap(async () => {
+      if (args.use_agent && !env.SSH_AUTH_SOCK) {
+        throw new Error(
+          "use_agent=true requires SSH_AUTH_SOCK. Omit use_agent to use an automatically deleted temporary key."
+        );
+      }
       const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
       const target = extractSshTarget(item, policy);
       return runSshCommand(target, args.command, {
@@ -31797,6 +32272,102 @@ function buildServer(env = process.env) {
         useAgent: args.use_agent,
         confirm: args.confirm
       });
+    })
+  );
+  server.registerTool(
+    "upload_files",
+    {
+      title: "Upload files with a vault SSH key",
+      description: "Upload 1-20 regular files with scp using an automatically deleted temporary 0600 private key. Existing remote files are protected unless overwrite=true.",
+      inputSchema: {
+        item_id: external_exports.string().min(1),
+        local_paths: external_exports.array(external_exports.string().min(1)).min(1).max(20),
+        remote_directory: external_exports.string().min(1),
+        overwrite: external_exports.boolean().optional(),
+        timeout_ms: external_exports.number().int().positive().max(3e5).optional()
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: true
+      }
+    },
+    async (args) => wrap(async () => {
+      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
+      const target = extractSshTarget(item, policy);
+      return uploadFiles(target, args.local_paths, args.remote_directory, {
+        overwrite: args.overwrite,
+        timeoutMs: args.timeout_ms
+      });
+    })
+  );
+  server.registerTool(
+    "download_files",
+    {
+      title: "Download files with a vault SSH key",
+      description: "Download 1-20 explicitly named remote files with scp using an automatically deleted temporary 0600 private key. Wildcards are not accepted.",
+      inputSchema: {
+        item_id: external_exports.string().min(1),
+        remote_paths: external_exports.array(external_exports.string().min(1)).min(1).max(20),
+        local_directory: external_exports.string().min(1),
+        overwrite: external_exports.boolean().optional(),
+        timeout_ms: external_exports.number().int().positive().max(3e5).optional()
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true
+      }
+    },
+    async (args) => wrap(async () => {
+      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
+      const target = extractSshTarget(item, policy);
+      return downloadFiles(target, args.remote_paths, args.local_directory, {
+        overwrite: args.overwrite,
+        timeoutMs: args.timeout_ms
+      });
+    })
+  );
+  registerReadTool(
+    server,
+    "deploy_artifact_confirmation",
+    "Build a checksum-bound atomic deployment plan and return its exact confirmation token. This does not upload or modify the server.",
+    deploymentInputSchema(),
+    async (args) => {
+      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
+      const target = extractSshTarget(item, policy);
+      const plan = await createDeploymentPlan(target, deploymentRequest(args));
+      return { plan, confirmation: deploymentConfirmation(plan) };
+    }
+  );
+  server.registerTool(
+    "deploy_artifact",
+    {
+      title: "Atomically deploy one artifact",
+      description: "Upload a checksum-bound artifact, back up the current target, atomically replace it, optionally restart a systemd service, run a health check, and roll back on failure.",
+      inputSchema: {
+        ...deploymentInputSchema(),
+        confirm: external_exports.string().min(1),
+        timeout_ms: external_exports.number().int().positive().max(3e5).optional()
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: true
+      }
+    },
+    async (args) => wrap(async () => {
+      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
+      const target = extractSshTarget(item, policy);
+      return deployArtifact(
+        target,
+        deploymentRequest(args),
+        args.confirm,
+        args.timeout_ms
+      );
     })
   );
   registerReadTool(
@@ -31830,6 +32401,31 @@ function defaultTtl(env) {
     10
   );
   return Number.isInteger(parsed) && parsed > 0 ? parsed : 28800;
+}
+function deploymentInputSchema() {
+  return {
+    item_id: external_exports.string().min(1),
+    local_path: external_exports.string().min(1),
+    remote_path: external_exports.string().min(1),
+    backup_directory: external_exports.string().min(1).optional(),
+    service: external_exports.string().min(1).optional(),
+    healthcheck_url: external_exports.string().url().optional(),
+    owner: external_exports.string().min(1).optional(),
+    group: external_exports.string().min(1).optional(),
+    mode: external_exports.string().regex(/^0[0-7]{3}$/).optional()
+  };
+}
+function deploymentRequest(args) {
+  return {
+    localPath: args.local_path,
+    remotePath: args.remote_path,
+    backupDirectory: args.backup_directory,
+    service: args.service,
+    healthcheckUrl: args.healthcheck_url,
+    owner: args.owner,
+    group: args.group,
+    mode: args.mode
+  };
 }
 function environmentStatus(env) {
   return [
