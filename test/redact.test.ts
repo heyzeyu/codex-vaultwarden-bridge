@@ -31,13 +31,13 @@ describe("redaction", () => {
       redactObject({
         hasSshKey: true,
         allowed: false,
-        blockedReason: "Add codex:ssh",
+        guidance: "SSH target is ready",
         privateKey: "secret"
       })
     ).toEqual({
       hasSshKey: true,
       allowed: false,
-      blockedReason: "Add codex:ssh",
+      guidance: "SSH target is ready",
       privateKey: "[REDACTED]"
     });
   });

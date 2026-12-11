@@ -1,46 +1,52 @@
 # Codex Vaultwarden Bridge
 
-A local Codex plugin that lets Codex use credentials stored in Vaultwarden or Bitwarden CLI without printing secrets in chat.
+A local Codex plugin for managing a Vaultwarden vault and using its SSH credentials from Codex. The plugin uses the official Bitwarden CLI (`bw`) and the signed-in account's Vaultwarden permissions.
 
-The bridge wraps the `bw` CLI and exposes a small MCP server for safe workflows:
+## Vault Management
 
-- inspect Bitwarden CLI status
-- get OS-aware `bw` CLI installation guidance
-- configure the Vaultwarden server URL
-- store Bitwarden CLI API credentials and sessions in macOS Keychain
-- search vault items by title and return redacted summaries
-- synchronize before SSH target discovery and explain blocked authorization clearly
-- add an SSH key from Vaultwarden to `ssh-agent` with a TTL
-- run SSH commands from a tagged vault item
-- upload and download files without requiring `ssh-agent`
-- deploy checksum-bound artifacts with backup, atomic replacement, health checks, and rollback
-- require confirmation for risky SSH commands
+| Workflow | Tools |
+| --- | --- |
+| Find accessible items by title, item type, folder, organization, collection, favorite, or state | `list_vault_items`, `get_vault_item` |
+| Create or edit logins, secure notes, cards, identities, or SSH keys | `create_vault_item`, `update_vault_item` |
+| Archive, restore, or delete items | `archive_vault_item`, `unarchive_vault_item`, `trash_vault_item`, `restore_vault_item`, `purge_vault_item` |
+| List vaults and manage personal folders | `list_vault_locations`, `create_vault_folder`, `rename_vault_folder`, `delete_vault_folder` |
+| Create, rename, or delete organization collections | `list_vault_organization_collections`, `create_vault_collection`, `rename_vault_collection`, `delete_vault_collection` |
+| Look up organization members, inspect collection access, or change a member or group assignment | `list_vault_organization_members`, `get_vault_collection_access`, `set_vault_collection_access` |
+| Share items with organization collections | `set_vault_item_collections`, `move_vault_item_to_organization` |
+| Manage attachments | `add_vault_attachment`, `download_vault_attachment`, `delete_vault_attachment` |
+| Read an SSH public key or save an explicitly selected protected field to a local file | `get_vault_ssh_public_key`, `save_vault_item_value` |
+
+Item tools synchronize first. Include the revision from `get_vault_item` when editing a previously read item. Items in Trash can be restored. Permanent deletion and organization access changes require confirmation for the exact target. Organization management depends on the current account's role.
+
+To create an item under an organization's Unassigned view, specify `organization_id` and confirm that destination with `confirm_sharing`. Omit `collection_ids` or pass an empty array.
+
+Set `generate_password` to create a random login password. New SSH key items generate an Ed25519 key by default and can also import an OpenSSH key from `ssh_private_key_file`. For existing private values, point `data_file` to a locally prepared absolute path. A JSON input can include `notes`, `login`, `card`, `identity`, and `fields`. Specify only the fields to change. When supplied, `fields` replaces the entire custom-fields array. Treat the local input and any explicitly saved output as sensitive. Keys, passwords and notes are omitted from ordinary MCP responses.
 
 ## Security Model
 
 Vaultwarden remains the source of truth. This plugin does not store your master password, API key, private keys, or `BW_SESSION` in the repository.
 
-Secret handling defaults:
+Secret handling in the Bridge
 
-- vault item summaries never include secret values
-- environment variables take priority over macOS Keychain values
-- macOS Keychain values are looked up only for `BW_SERVER`, `BW_CLIENTID`, `BW_CLIENTSECRET`, and `BW_SESSION`
+- The macOS connection helper uses a dedicated Bitwarden CLI profile per Vaultwarden URL. Keychain stores the unlock session for that profile.
+- Item summaries contain metadata. Selected protected fields and local attachments can be saved to a user-approved path with owner-only permissions.
+- Items that require the master-password prompt use the web vault for protected operations.
 - SSH private keys are written only to `0600` temporary files
 - `ssh_agent_add` deletes the temporary private key after adding it to `ssh-agent`
 - `run_ssh` deletes the temporary private key after the command completes
 - file transfers and deployments use automatically deleted `0600` temporary private keys
 - output is redacted for private key blocks and common token shapes
-- vault items must be tagged with `codex:ssh` by default
+- SSH key items are discovered without requiring a Codex-specific tag
 
 ## Vault Item Format
 
-Add `codex:ssh` to the item notes or a custom field named `codex`, `tag`, or `tags`.
+No Codex-specific note, tag, or custom field is required.
 
 Recommended custom fields:
 
 | Field | Example |
 | --- | --- |
-| `host` | `172.93.188.37` |
+| `host` | `203.0.113.37` |
 | `user` | `root` |
 | `port` | `22` |
 | `ssh_private_key` | OpenSSH private key |
@@ -57,7 +63,7 @@ npm install
 npm run build
 ```
 
-Install and configure Bitwarden CLI:
+Install the Bitwarden CLI using Homebrew or npm.
 
 ```bash
 # macOS with Homebrew
@@ -65,28 +71,15 @@ brew install bitwarden-cli
 
 # Cross-platform npm fallback
 npm install -g @bitwarden/cli
-
-bw config server https://vault.example.com
-bw login --apikey
-bw unlock
-export BW_SESSION="..."
 ```
 
-The plugin intentionally does not bundle the `bw` binary. Use `get_bw_install_hint` to detect the current OS and get the recommended install command.
+On macOS, connect from the plugin directory in your own terminal. Use the URL of your self-hosted vault. The helper prompts for your account on first login and hides master-password entry.
 
-On macOS, you can save Bitwarden CLI values to Keychain instead of keeping them in `.mcp.json`:
-
-```text
-save_bw_api_key_to_keychain(
-  client_id: "...",
-  client_secret: "...",
-  server_url: "https://vault.example.com"
-)
-
-save_bw_session_to_keychain(session: "...")
+```bash
+node mcp/connect.mjs https://vault.example.com
 ```
 
-Then `login_with_keychain` and the vault lookup tools can use those values automatically when the matching environment variables are not set.
+Start a new Codex session after switching the selected server. If a session locks, run the same connection command again. Existing environment-based installations can still use their own authenticated `bw` CLI profile when no Bridge profile is selected.
 
 For repeated SSH access, use agent TTLs only when `get_bridge_status` reports that
 `SSH_AUTH_SOCK` is ready:
@@ -131,7 +124,7 @@ The MCP server config is in `.mcp.json`:
 }
 ```
 
-## Tools
+## CLI and SSH Tools
 
 | Tool | Purpose |
 | --- | --- |
@@ -165,8 +158,6 @@ The MCP server config is in `.mcp.json`:
 | `BW_CLIENTID` | unset | Bitwarden API key client id |
 | `BW_CLIENTSECRET` | unset | Bitwarden API key client secret |
 | `VAULTWARDEN_BRIDGE_KEYCHAIN_SERVICE` | `codex-vaultwarden-bridge` | macOS Keychain service name |
-| `VAULTWARDEN_BRIDGE_ALLOWED_TAG` | `codex:ssh` | Required tag for secret-bearing item use |
-| `VAULTWARDEN_BRIDGE_REQUIRE_TAG` | `true` | Set `false` to allow untagged items |
 | `VAULTWARDEN_BRIDGE_DEFAULT_SSH_TTL_SECONDS` | `28800` | Default ssh-agent TTL |
 
 ## Development

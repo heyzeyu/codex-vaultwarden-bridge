@@ -1,13 +1,13 @@
 {
   "name": "codex-vaultwarden-bridge",
-  "version": "0.2.0+codex.20260710090543",
-  "description": "Safely discover SSH targets, transfer files, and deploy artifacts using Vaultwarden credentials.",
+  "version": "0.3.1",
+  "description": "Manage Vaultwarden items, folders and sharing in Codex, and use SSH credentials for remote work.",
   "author": {
     "name": "wzyonline-1999",
-    "url": "https://github.com/wzyonline-1999"
+    "url": "https://github.com/heyzeyu"
   },
-  "homepage": "https://github.com/wzyonline-1999/codex-vaultwarden-bridge",
-  "repository": "https://github.com/wzyonline-1999/codex-vaultwarden-bridge",
+  "homepage": "https://github.com/heyzeyu/codex-vaultwarden-bridge",
+  "repository": "https://github.com/heyzeyu/codex-vaultwarden-bridge",
   "license": "MIT",
   "keywords": [
     "codex",
@@ -20,8 +20,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Vaultwarden Bridge",
-    "shortDescription": "Use Vaultwarden SSH credentials without exposing private keys.",
-    "longDescription": "Vaultwarden Bridge synchronizes and discovers authorized SSH targets, runs commands, transfers files without requiring ssh-agent, and performs checksum-bound atomic deployments with backup, health checks, and rollback while keeping private keys out of chat.",
+    "shortDescription": "Manage vault items and use SSH credentials in Codex.",
+    "longDescription": "Vaultwarden Bridge manages vault items, attachments, folders and organization sharing with your Vaultwarden account. It keeps private credentials local and also runs authorized SSH commands, file transfers and deployments.",
     "developerName": "wzyonline-1999",
     "category": "Productivity",
     "capabilities": [
@@ -29,9 +29,10 @@
       "Read",
       "Write"
     ],
-    "websiteURL": "https://github.com/wzyonline-1999/codex-vaultwarden-bridge",
+    "websiteURL": "https://github.com/heyzeyu/codex-vaultwarden-bridge",
     "defaultPrompt": [
-      "Check my Vaultwarden CLI status.",
+      "查看 Vaultwarden 的连接状态和保险库条目。",
+      "在 Vaultwarden 里创建一条登录记录，并自动生成密码。",
       "Find my SSH servers and explain which ones are ready for Codex.",
       "Upload this artifact to my VPS without exposing the private key.",
       "Prepare a safe atomic deployment with health checks and rollback."

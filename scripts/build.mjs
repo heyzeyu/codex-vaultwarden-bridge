@@ -2,8 +2,9 @@
 import { build } from "esbuild";
 
 await build({
-  entryPoints: ["src/server.ts"],
-  outfile: "mcp/server.mjs",
+  entryPoints: ["src/server.ts", "src/connect.ts"],
+  outdir: "mcp",
+  outExtension: { ".js": ".mjs" },
   bundle: true,
   platform: "node",
   format: "esm",

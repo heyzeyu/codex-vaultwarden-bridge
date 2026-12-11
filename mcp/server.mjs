@@ -410,11 +410,11 @@ var require_codegen = __commonJS({
         const rhs = this.rhs === void 0 ? "" : ` = ${this.rhs}`;
         return `${varKind} ${this.name}${rhs};` + _n;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         if (!names[this.name.str])
           return;
         if (this.rhs)
-          this.rhs = optimizeExpr(this.rhs, names, constants);
+          this.rhs = optimizeExpr(this.rhs, names, constants2);
         return this;
       }
       get names() {
@@ -431,10 +431,10 @@ var require_codegen = __commonJS({
       render({ _n }) {
         return `${this.lhs} = ${this.rhs};` + _n;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         if (this.lhs instanceof code_1.Name && !names[this.lhs.str] && !this.sideEffects)
           return;
-        this.rhs = optimizeExpr(this.rhs, names, constants);
+        this.rhs = optimizeExpr(this.rhs, names, constants2);
         return this;
       }
       get names() {
@@ -495,8 +495,8 @@ var require_codegen = __commonJS({
       optimizeNodes() {
         return `${this.code}` ? this : void 0;
       }
-      optimizeNames(names, constants) {
-        this.code = optimizeExpr(this.code, names, constants);
+      optimizeNames(names, constants2) {
+        this.code = optimizeExpr(this.code, names, constants2);
         return this;
       }
       get names() {
@@ -525,12 +525,12 @@ var require_codegen = __commonJS({
         }
         return nodes.length > 0 ? this : void 0;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         const { nodes } = this;
         let i = nodes.length;
         while (i--) {
           const n = nodes[i];
-          if (n.optimizeNames(names, constants))
+          if (n.optimizeNames(names, constants2))
             continue;
           subtractNames(names, n.names);
           nodes.splice(i, 1);
@@ -583,12 +583,12 @@ var require_codegen = __commonJS({
           return void 0;
         return this;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         var _a3;
-        this.else = (_a3 = this.else) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants);
-        if (!(super.optimizeNames(names, constants) || this.else))
+        this.else = (_a3 = this.else) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants2);
+        if (!(super.optimizeNames(names, constants2) || this.else))
           return;
-        this.condition = optimizeExpr(this.condition, names, constants);
+        this.condition = optimizeExpr(this.condition, names, constants2);
         return this;
       }
       get names() {
@@ -611,10 +611,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.iteration})` + super.render(opts);
       }
-      optimizeNames(names, constants) {
-        if (!super.optimizeNames(names, constants))
+      optimizeNames(names, constants2) {
+        if (!super.optimizeNames(names, constants2))
           return;
-        this.iteration = optimizeExpr(this.iteration, names, constants);
+        this.iteration = optimizeExpr(this.iteration, names, constants2);
         return this;
       }
       get names() {
@@ -650,10 +650,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.varKind} ${this.name} ${this.loop} ${this.iterable})` + super.render(opts);
       }
-      optimizeNames(names, constants) {
-        if (!super.optimizeNames(names, constants))
+      optimizeNames(names, constants2) {
+        if (!super.optimizeNames(names, constants2))
           return;
-        this.iterable = optimizeExpr(this.iterable, names, constants);
+        this.iterable = optimizeExpr(this.iterable, names, constants2);
         return this;
       }
       get names() {
@@ -695,11 +695,11 @@ var require_codegen = __commonJS({
         (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNodes();
         return this;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         var _a3, _b;
-        super.optimizeNames(names, constants);
-        (_a3 = this.catch) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants);
-        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants);
+        super.optimizeNames(names, constants2);
+        (_a3 = this.catch) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants2);
+        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants2);
         return this;
       }
       get names() {
@@ -1000,7 +1000,7 @@ var require_codegen = __commonJS({
     function addExprNames(names, from) {
       return from instanceof code_1._CodeOrName ? addNames(names, from.names) : names;
     }
-    function optimizeExpr(expr, names, constants) {
+    function optimizeExpr(expr, names, constants2) {
       if (expr instanceof code_1.Name)
         return replaceName(expr);
       if (!canOptimize(expr))
@@ -1015,14 +1015,14 @@ var require_codegen = __commonJS({
         return items;
       }, []));
       function replaceName(n) {
-        const c = constants[n.str];
+        const c = constants2[n.str];
         if (c === void 0 || names[n.str] !== 1)
           return n;
         delete names[n.str];
         return c;
       }
       function canOptimize(e) {
-        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants[c.str] !== void 0);
+        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants2[c.str] !== void 0);
       }
     }
     function subtractNames(names, from) {
@@ -5022,7 +5022,7 @@ var require_uniqueItems = __commonJS({
         if (!$data && !schema)
           return;
         const valid = gen.let("valid");
-        const itemTypes = parentSchema.items ? (0, dataType_1.getSchemaTypes)(parentSchema.items) : [];
+        const itemTypes2 = parentSchema.items ? (0, dataType_1.getSchemaTypes)(parentSchema.items) : [];
         cxt.block$data(valid, validateUniqueItems, (0, codegen_1._)`${schemaCode} === false`);
         cxt.ok(valid);
         function validateUniqueItems() {
@@ -5033,16 +5033,16 @@ var require_uniqueItems = __commonJS({
           gen.if((0, codegen_1._)`${i} > 1`, () => (canOptimize() ? loopN : loopN2)(i, j));
         }
         function canOptimize() {
-          return itemTypes.length > 0 && !itemTypes.some((t) => t === "object" || t === "array");
+          return itemTypes2.length > 0 && !itemTypes2.some((t) => t === "object" || t === "array");
         }
         function loopN(i, j) {
           const item = gen.name("item");
-          const wrongType = (0, dataType_1.checkDataTypes)(itemTypes, item, it.opts.strictNumbers, dataType_1.DataType.Wrong);
+          const wrongType = (0, dataType_1.checkDataTypes)(itemTypes2, item, it.opts.strictNumbers, dataType_1.DataType.Wrong);
           const indices = gen.const("indices", (0, codegen_1._)`{}`);
           gen.for((0, codegen_1._)`;${i}--;`, () => {
             gen.let(item, (0, codegen_1._)`${data}[${i}]`);
             gen.if(wrongType, (0, codegen_1._)`continue`);
-            if (itemTypes.length > 1)
+            if (itemTypes2.length > 1)
               gen.if((0, codegen_1._)`typeof ${item} == "string"`, (0, codegen_1._)`${item} += "_"`);
             gen.if((0, codegen_1._)`typeof ${indices}[${item}] == "number"`, () => {
               gen.assign(j, (0, codegen_1._)`${indices}[${item}]`);
@@ -7747,11 +7747,11 @@ function datetimeRegex(args) {
   regex = `${regex}(${opts.join("|")})`;
   return new RegExp(`^${regex}$`);
 }
-function isValidIP(ip, version2) {
-  if ((version2 === "v4" || !version2) && ipv4Regex.test(ip)) {
+function isValidIP(ip, version3) {
+  if ((version3 === "v4" || !version3) && ipv4Regex.test(ip)) {
     return true;
   }
-  if ((version2 === "v6" || !version2) && ipv6Regex.test(ip)) {
+  if ((version3 === "v6" || !version3) && ipv6Regex.test(ip)) {
     return true;
   }
   return false;
@@ -7778,11 +7778,11 @@ function isValidJWT(jwt2, alg) {
     return false;
   }
 }
-function isValidCidr(ip, version2) {
-  if ((version2 === "v4" || !version2) && ipv4CidrRegex.test(ip)) {
+function isValidCidr(ip, version3) {
+  if ((version3 === "v4" || !version3) && ipv4CidrRegex.test(ip)) {
     return true;
   }
-  if ((version2 === "v6" || !version2) && ipv6CidrRegex.test(ip)) {
+  if ((version3 === "v6" || !version3) && ipv6CidrRegex.test(ip)) {
     return true;
   }
   return false;
@@ -12116,10 +12116,10 @@ var nanoid = /^[a-zA-Z0-9_-]{21}$/;
 var duration = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
 var extendedDuration = /^[-+]?P(?!$)(?:(?:[-+]?\d+Y)|(?:[-+]?\d+[.,]\d+Y$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:(?:[-+]?\d+W)|(?:[-+]?\d+[.,]\d+W$))?(?:(?:[-+]?\d+D)|(?:[-+]?\d+[.,]\d+D$))?(?:T(?=[\d+-])(?:(?:[-+]?\d+H)|(?:[-+]?\d+[.,]\d+H$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:[-+]?\d+(?:[.,]\d+)?S)?)??$/;
 var guid = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
-var uuid = (version2) => {
-  if (!version2)
+var uuid = (version3) => {
+  if (!version3)
     return /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
-  return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version2}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
+  return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version3}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
 };
 var uuid4 = /* @__PURE__ */ uuid(4);
 var uuid6 = /* @__PURE__ */ uuid(6);
@@ -25428,10 +25428,10 @@ function fromJSONSchema(schema, params) {
   } catch {
     throw new Error("fromJSONSchema input is not valid JSON (possibly cyclic); use $defs/$ref for recursive schemas");
   }
-  const version2 = detectVersion(normalized, params?.defaultTarget);
+  const version3 = detectVersion(normalized, params?.defaultTarget);
   const defs = normalized.$defs || normalized.definitions || {};
   const ctx = {
-    version: version2,
+    version: version3,
     defs,
     refs: /* @__PURE__ */ new Map(),
     processing: /* @__PURE__ */ new Set(),
@@ -30952,6 +30952,9 @@ var StdioServerTransport = class {
   }
 };
 
+// src/server.ts
+import { pathToFileURL } from "node:url";
+
 // src/cli.ts
 import { spawn } from "node:child_process";
 async function runCommand(command, args = [], options = {}) {
@@ -30970,6 +30973,9 @@ async function runCommand(command, args = [], options = {}) {
     }, options.timeoutMs) : void 0;
     child.stdout.on("data", (chunk) => stdout.push(chunk));
     child.stderr.on("data", (chunk) => stderr.push(chunk));
+    child.stdin.on("error", (error51) => {
+      if (error51.code !== "EPIPE") reject(error51);
+    });
     child.on("error", reject);
     child.on("close", (code) => {
       if (timer) clearTimeout(timer);
@@ -30980,24 +30986,63 @@ async function runCommand(command, args = [], options = {}) {
       };
       resolve3(result);
     });
-    if (options.input) {
-      child.stdin.write(options.input);
-    }
-    child.stdin.end();
+    child.stdin.end(options.input);
   });
 }
-async function binaryStatus(binary) {
-  const located = await runCommand("which", [binary], { timeoutMs: 3e3 });
+async function binaryStatus(binary, env) {
+  const located = await runCommand("which", [binary], { env, timeoutMs: 3e3 });
   if (located.exitCode !== 0) {
     return { binary, available: false };
   }
-  const version2 = await runCommand(binary, ["--version"], { timeoutMs: 3e3 });
+  const version3 = await runCommand(binary, ["--version"], { env, timeoutMs: 3e3 });
   return {
     binary,
     available: true,
     path: located.stdout.trim(),
-    version: version2.exitCode === 0 ? version2.stdout.trim() : void 0
+    version: version3.exitCode === 0 ? version3.stdout.trim() : void 0
   };
+}
+
+// src/profile.ts
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+function profileRoot(env) {
+  return env.VAULTWARDEN_BRIDGE_PROFILE_ROOT || join(homedir(), "Library", "Application Support", "Codex Vaultwarden Bridge");
+}
+function normalizeServer(value) {
+  const url2 = new URL(value);
+  if (url2.protocol !== "https:" || url2.username || url2.password || url2.search || url2.hash) {
+    throw new Error("The Vaultwarden profile requires an HTTPS server URL without credentials, query, or fragment.");
+  }
+  return url2.href.replace(/\/+$/, "");
+}
+function profileEnvironment(env, url2) {
+  const server = normalizeServer(url2);
+  const profileId = createHash("sha256").update(server).digest("hex").slice(0, 20);
+  return {
+    ...env,
+    BITWARDENCLI_APPDATA_DIR: join(profileRoot(env), "profiles", profileId),
+    VAULTWARDEN_BRIDGE_KEYCHAIN_SERVICE: `${env.VAULTWARDEN_BRIDGE_KEYCHAIN_SERVICE || "codex-vaultwarden-bridge"}:${profileId}`,
+    VAULTWARDEN_BRIDGE_PROFILE_SERVER: server,
+    BW_SERVER: server,
+    BW_SESSION: void 0,
+    BW_CLIENTID: void 0,
+    BW_CLIENTSECRET: void 0
+  };
+}
+function loadProfileEnvironment(env = process.env) {
+  let raw;
+  try {
+    raw = readFileSync(join(profileRoot(env), "active.json"), "utf8");
+  } catch (error51) {
+    if (error51.code === "ENOENT") return env;
+    throw error51;
+  }
+  const profile = JSON.parse(raw);
+  if (typeof profile.server !== "string") throw new Error("The Vaultwarden Bridge profile has no server URL.");
+  return profileEnvironment(env, profile.server);
 }
 
 // src/redact.ts
@@ -31041,7 +31086,7 @@ var BitwardenCli = class {
   }
   env;
   async status() {
-    const binary = await binaryStatus("bw");
+    const binary = await binaryStatus("bw", this.env);
     if (!binary.available) {
       return {
         available: false,
@@ -31067,8 +31112,7 @@ var BitwardenCli = class {
         binary: binary.path,
         version: binary.version,
         server: parsed.serverUrl,
-        status: parsed.status,
-        userEmail: parsed.userEmail
+        status: parsed.status
       };
     } catch {
       return {
@@ -31079,7 +31123,22 @@ var BitwardenCli = class {
       };
     }
   }
+  async verifySelectedProfile() {
+    const expected = this.env.VAULTWARDEN_BRIDGE_PROFILE_SERVER;
+    if (!expected) return;
+    const status = await this.runJson(["status"], 5e3);
+    if (typeof status.serverUrl !== "string" || normalizeServer(status.serverUrl) !== expected) {
+      throw new Error("The CLI server does not match the local Vaultwarden profile. Run the local connection command.");
+    }
+    if (status.status !== "unlocked") {
+      throw new Error("The Vaultwarden CLI needs a fresh sign-in or unlock. Run the local connection command.");
+    }
+  }
   async configureServer(serverUrl) {
+    const expected = this.env.VAULTWARDEN_BRIDGE_PROFILE_SERVER;
+    if (expected && normalizeServer(serverUrl) !== expected) {
+      throw new Error("Use the local connection command to select a different Vaultwarden profile.");
+    }
     const result = await runCommand("bw", ["config", "server", serverUrl], {
       env: this.env,
       timeoutMs: 1e4
@@ -31110,40 +31169,119 @@ var BitwardenCli = class {
     };
   }
   async listItems(search) {
-    const args = ["list", "items"];
-    if (search) {
-      args.push("--search", search);
+    return this.list("items", { search });
+  }
+  async list(object3, filters = {}) {
+    const args = ["list", object3];
+    if (filters.search) args.push(`--search=${filters.search}`);
+    if (filters.folderId) args.push("--folderid", filters.folderId);
+    if (filters.collectionId) args.push("--collectionid", filters.collectionId);
+    if (filters.organizationId) args.push("--organizationid", filters.organizationId);
+    if (object3 === "items" && filters.state === "trash") {
+      const ordinary = await this.runList([...args, "--trash"]);
+      const archived = await this.runList([...args, "--trash", "--archived"]);
+      const seen = new Set(ordinary.map((entry) => entry.id));
+      return ordinary.concat(archived.filter((entry) => !seen.has(entry.id)));
     }
+    if (filters.state === "archived") args.push("--archived");
+    return this.runList(args);
+  }
+  async runList(args) {
     const result = await this.runJson(args, 3e4);
     if (!Array.isArray(result)) {
-      throw new Error("bw list items did not return an array.");
+      throw new Error(`Bitwarden did not return a ${args[1]} list.`);
     }
     return result;
   }
-  async getItem(itemId) {
-    return this.runJson(["get", "item", itemId], 3e4);
+  async getItem(itemId2) {
+    return this.runJson(["get", "item", itemId2], 3e4);
   }
-  async runJson(args, timeoutMs) {
-    const result = await runCommand("bw", args, {
-      env: this.env,
-      timeoutMs
-    });
-    assertSuccess(result, `bw ${args.join(" ")}`);
+  async getObject(object3, id, organizationId2) {
+    return this.runJson(["get", object3, id, ...organizationOption(organizationId2)], 3e4);
+  }
+  async getTemplate(object3) {
+    return this.runJson(["get", "template", object3], 1e4);
+  }
+  async createObject(object3, data, organizationId2) {
+    return this.runJson(["create", object3, ...organizationOption(organizationId2)], 3e4, encode3(data));
+  }
+  async editObject(object3, id, data, organizationId2) {
+    return this.runJson(["edit", object3, id, ...organizationOption(organizationId2)], 3e4, encode3(data));
+  }
+  async setItemCollections(id, organizationId2, collectionIds2) {
+    await this.run(["edit", "item-collections", id, "--organizationid", organizationId2], 3e4, encode3(collectionIds2));
+  }
+  async moveItemToOrganization(id, organizationId2, collectionIds2) {
+    await this.run(["move", id, organizationId2], 3e4, encode3(collectionIds2));
+  }
+  async changeItemState(action, id, permanent = false) {
+    await this.run([action, "item", id, ...permanent ? ["--permanent"] : []], 3e4);
+  }
+  async deleteObject(object3, id, organizationId2) {
+    await this.run(["delete", object3, id, ...organizationOption(organizationId2)], 3e4);
+  }
+  async addAttachment(itemId2, path) {
+    await this.run(["create", "attachment", "--itemid", itemId2, "--file", path], 12e4);
+  }
+  async saveAttachment(itemId2, attachmentId2, path) {
+    await this.run(["get", "attachment", attachmentId2, "--itemid", itemId2, "--output", path], 12e4);
+  }
+  async deleteAttachment(itemId2, attachmentId2) {
+    await this.run(["delete", "attachment", attachmentId2, "--itemid", itemId2], 3e4);
+  }
+  async runJson(args, timeoutMs, input) {
+    const stdout = await this.run(args, timeoutMs, input);
     try {
-      return JSON.parse(result.stdout);
-    } catch (error51) {
-      throw new Error(`bw returned non-JSON output: ${redact(result.stdout).slice(0, 300)}`);
+      return JSON.parse(stdout);
+    } catch {
+      throw new Error("Bitwarden returned an unexpected response format.");
     }
   }
+  async run(args, timeoutMs, input) {
+    const result = await runCommand("bw", args, {
+      env: this.env,
+      timeoutMs,
+      input
+    });
+    const label = args[0] === "move" ? "bw move" : `bw ${args.slice(0, 2).join(" ")}`;
+    assertSuccess(result, label);
+    return result.stdout;
+  }
 };
+function encode3(data) {
+  return Buffer.from(JSON.stringify(data), "utf8").toString("base64");
+}
+function organizationOption(id) {
+  return id ? ["--organizationid", id] : [];
+}
 function assertSuccess(result, label) {
   if (result.exitCode !== 0) {
-    throw new Error(`${label} failed: ${redact(result.stderr || result.stdout).trim()}`);
+    const message = `${result.stderr}
+${result.stdout}`;
+    if (/timed out|ETIMEDOUT|ECONNRESET/i.test(message)) {
+      throw new Error(`${label} timed out. Sync and check the current vault state before retrying a write.`);
+    }
+    if (/unauthori[sz]ed|invalid_grant|\b401\b|not logged in|vault is locked|session key/i.test(message)) {
+      throw new Error("The Vaultwarden CLI needs a fresh sign-in or unlock. Run the local connection command.");
+    }
+    if (/forbidden|\b403\b|read.only|permission/i.test(message)) {
+      throw new Error("Vaultwarden denied this operation for the current account.");
+    }
+    if (/premium/i.test(message)) {
+      throw new Error(`${label} requires a feature entitlement for this vault.`);
+    }
+    if (/\b404\b|not found|no item|no object/i.test(message)) {
+      throw new Error(`${label} could not find the requested entry in the accessible vault.`);
+    }
+    if (/duplicate|conflict|\b409\b|out of date|revision|modified by/i.test(message)) {
+      throw new Error(`${label} reported a conflict. Sync before trying again.`);
+    }
+    throw new Error(`${label} failed. Check the selected profile and the account's permissions.`);
   }
 }
 
 // src/deployment.ts
-import { createHash as createHash2 } from "node:crypto";
+import { createHash as createHash3 } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { stat as stat2 } from "node:fs/promises";
 import { basename as basename2, dirname, resolve as resolve2 } from "node:path";
@@ -31151,8 +31289,8 @@ import { basename as basename2, dirname, resolve as resolve2 } from "node:path";
 // src/ssh.ts
 import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createHash, randomUUID } from "node:crypto";
+import { join as join2 } from "node:path";
+import { createHash as createHash2, randomUUID } from "node:crypto";
 var DANGEROUS_PATTERNS = [
   /\brm\s+-[^\n]*r[^\n]*f\b/,
   /\bdd\s+.*\bof=/,
@@ -31169,16 +31307,16 @@ var DANGEROUS_PATTERNS = [
   /\bufw\s+(?:disable|reset|delete)\b/
 ];
 function commandConfirmation(alias, command) {
-  const digest = createHash("sha256").update(command).digest("hex").slice(0, 12);
+  const digest = createHash2("sha256").update(command).digest("hex").slice(0, 12);
   return `run:${alias}:${digest}`;
 }
 function isDangerousCommand(command) {
   return DANGEROUS_PATTERNS.some((pattern) => pattern.test(command));
 }
 async function writeTemporaryPrivateKey(privateKey) {
-  const dir = join(tmpdir(), "codex-vaultwarden-bridge");
+  const dir = join2(tmpdir(), "codex-vaultwarden-bridge");
   await mkdir(dir, { recursive: true, mode: 448 });
-  const path = join(dir, `identity-${randomUUID()}`);
+  const path = join2(dir, `identity-${randomUUID()}`);
   await writeFile(path, privateKey.endsWith("\n") ? privateKey : `${privateKey}
 `, {
     mode: 384
@@ -31482,14 +31620,14 @@ async function createDeploymentPlan(target, request) {
     group,
     mode
   };
-  const digest = createHash2("sha256").update(JSON.stringify(base)).digest("hex").slice(0, 12);
+  const digest = createHash3("sha256").update(JSON.stringify(base)).digest("hex").slice(0, 12);
   return {
     ...base,
     stagingPath: `/tmp/codex-vaultwarden-bridge-${digest}-${basename2(remotePath)}`
   };
 }
 function deploymentConfirmation(plan) {
-  const digest = createHash2("sha256").update(JSON.stringify(plan)).digest("hex").slice(0, 12);
+  const digest = createHash3("sha256").update(JSON.stringify(plan)).digest("hex").slice(0, 12);
   return `deploy:${plan.alias}:${digest}`;
 }
 function buildDeploymentScript(plan) {
@@ -31555,10 +31693,10 @@ function buildDeploymentScript(plan) {
     'if [ -n "$backup" ]; then echo "backup=$backup"; fi'
   ].join("\n");
 }
-async function deployArtifact(target, request, confirm, timeoutMs = 3e5) {
+async function deployArtifact(target, request, confirm2, timeoutMs = 3e5) {
   const plan = await createDeploymentPlan(target, request);
   const expected = deploymentConfirmation(plan);
-  if (confirm !== expected) {
+  if (confirm2 !== expected) {
     throw new Error(`Deployment confirmation required. Expected: ${expected}`);
   }
   await uploadFileToPath(target, plan.localPath, plan.stagingPath, { timeoutMs });
@@ -31580,7 +31718,7 @@ async function deployArtifact(target, request, confirm, timeoutMs = 3e5) {
 }
 async function sha256File(path) {
   return new Promise((resolveHash, reject) => {
-    const hash2 = createHash2("sha256");
+    const hash2 = createHash3("sha256");
     const stream = createReadStream(path);
     stream.on("error", reject);
     stream.on("data", (chunk) => hash2.update(chunk));
@@ -31607,58 +31745,34 @@ function validateHealthcheckUrl(value) {
 }
 
 // src/vault.ts
-function summarizeItem(item, policy) {
-  const record2 = asRecord(item);
-  const login = asRecord(record2.login);
-  const fields = getFields(record2);
-  const allowed = isAllowedItem(record2, policy);
+function summarizeItem(item) {
+  const record3 = asRecord(item);
+  const login = asRecord(record3.login);
+  const fields = getFields(record3);
   const summary = {
-    id: stringValue(record2.id),
-    name: stringValue(record2.name),
-    type: typeof record2.type === "number" ? record2.type : void 0,
-    folderId: typeof record2.folderId === "string" ? record2.folderId : null,
-    collectionIds: Array.isArray(record2.collectionIds) ? record2.collectionIds.filter((value) => typeof value === "string") : void 0,
+    id: stringValue(record3.id),
+    name: stringValue(record3.name),
+    type: typeof record3.type === "number" ? record3.type : void 0,
+    folderId: typeof record3.folderId === "string" ? record3.folderId : null,
+    collectionIds: Array.isArray(record3.collectionIds) ? record3.collectionIds.filter((value) => typeof value === "string") : void 0,
     loginUsername: typeof login.username === "string" ? login.username : void 0,
     uriHosts: uriHosts(login),
     fieldNames: fields.map((field) => field.name).filter(Boolean),
-    hasSshKey: Boolean(extractPrivateKey(record2)),
-    allowed
+    hasSshKey: Boolean(extractPrivateKey(record3)),
+    allowed: true
   };
-  if (!allowed) {
-    summary.blockedReason = `Add ${policy.allowedTag} to notes or a custom field named codex, tag, or tags.`;
-  }
   return summary;
 }
-function isAllowedItem(item, policy) {
-  if (!policy.requireTag) {
-    return true;
-  }
-  const record2 = asRecord(item);
-  const notes = typeof record2.notes === "string" ? record2.notes : "";
-  if (notes.split(/[,;\s]+/).includes(policy.allowedTag)) {
-    return true;
-  }
-  return getFields(record2).some((field) => {
-    const name = field.name.toLowerCase();
-    const value = String(field.value ?? "");
-    return (name === "codex" || name === "tags" || name === "tag") && value.split(/[,\s]+/).includes(policy.allowedTag);
-  });
-}
-function extractSshTarget(item, policy) {
-  const record2 = asRecord(item);
-  if (!isAllowedItem(record2, policy)) {
-    throw new Error(
-      `Vault item is not allowed for Codex use. Add ${policy.allowedTag} to notes or a custom field.`
-    );
-  }
-  const alias = stringValue(record2.name);
-  const login = asRecord(record2.login);
-  const host = firstField(record2, ["host", "hostname", "ssh_host", "server", "ip"]) ?? firstUriHost(login);
-  const user = firstField(record2, ["user", "username", "ssh_user", "login_user"]) ?? (typeof login.username === "string" ? login.username : void 0);
-  const portRaw = firstField(record2, ["port", "ssh_port"]) ?? "22";
+function extractSshTarget(item) {
+  const record3 = asRecord(item);
+  const alias = stringValue(record3.name);
+  const login = asRecord(record3.login);
+  const host = firstField(record3, ["host", "hostname", "ssh_host", "server", "ip"]) ?? firstUriHost(login);
+  const user = firstField(record3, ["user", "username", "ssh_user", "login_user"]) ?? (typeof login.username === "string" ? login.username : void 0);
+  const portRaw = firstField(record3, ["port", "ssh_port"]) ?? "22";
   const port = Number.parseInt(portRaw, 10);
-  const privateKey = extractPrivateKey(record2);
-  const publicKey = firstField(record2, ["ssh_public_key", "public_key"]) ?? stringFromPath(record2, ["sshKey", "publicKey"]);
+  const privateKey = extractPrivateKey(record3);
+  const publicKey = firstField(record3, ["ssh_public_key", "public_key"]) ?? stringFromPath(record3, ["sshKey", "publicKey"]);
   if (!host) throw new Error(`Vault item "${alias}" does not include an SSH host.`);
   if (!user) throw new Error(`Vault item "${alias}" does not include an SSH user.`);
   if (!/^[A-Za-z0-9:][A-Za-z0-9._:-]*$/.test(host)) {
@@ -31673,37 +31787,37 @@ function extractSshTarget(item, policy) {
   if (!privateKey) throw new Error(`Vault item "${alias}" does not include an SSH private key.`);
   return { alias, host, user, port, privateKey, publicKey };
 }
-function extractPrivateKey(record2) {
-  return stringFromPath(record2, ["sshKey", "privateKey"]) ?? firstField(record2, [
+function extractPrivateKey(record3) {
+  return stringFromPath(record3, ["sshKey", "privateKey"]) ?? firstField(record3, [
     "ssh_private_key",
     "private_key",
     "identity_private_key",
     "identity_file"
-  ]) ?? privateKeyFromNotes(record2);
+  ]) ?? privateKeyFromNotes(record3);
 }
-function privateKeyFromNotes(record2) {
-  if (typeof record2.notes !== "string") {
+function privateKeyFromNotes(record3) {
+  if (typeof record3.notes !== "string") {
     return void 0;
   }
-  const match = record2.notes.match(
+  const match = record3.notes.match(
     /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/
   );
   return match?.[0];
 }
-function firstField(record2, names) {
+function firstField(record3, names) {
   const wanted = new Set(names.map((name) => name.toLowerCase()));
-  for (const field of getFields(record2)) {
+  for (const field of getFields(record3)) {
     if (wanted.has(field.name.toLowerCase()) && field.value) {
       return String(field.value);
     }
   }
   return void 0;
 }
-function getFields(record2) {
-  if (!Array.isArray(record2.fields)) {
+function getFields(record3) {
+  if (!Array.isArray(record3.fields)) {
     return [];
   }
-  return record2.fields.filter((field) => Boolean(field && typeof field === "object")).map((field) => ({
+  return record3.fields.filter((field) => Boolean(field && typeof field === "object")).map((field) => ({
     name: typeof field.name === "string" ? field.name : "",
     value: field.value
   }));
@@ -31725,8 +31839,8 @@ function hostFromUri(uri) {
     return uri.includes(":") ? uri.split(":")[0] : uri;
   }
 }
-function stringFromPath(record2, path) {
-  let value = record2;
+function stringFromPath(record3, path) {
+  let value = record3;
   for (const key of path) {
     value = asRecord(value)[key];
   }
@@ -31740,19 +31854,15 @@ function asRecord(value) {
 }
 
 // src/discovery.ts
-async function discoverSshTargets(bw, policy, options = {}) {
+async function discoverSshTargets(bw, options = {}) {
   const sync = options.sync === false ? { attempted: false, ok: true } : await trySyncVault(bw);
   const items = await bw.listItems(options.query);
-  const targets = items.map((item) => summarizeItem(item, policy)).filter((item) => item.hasSshKey);
+  const targets = items.map((item) => summarizeItem(item)).filter((item) => item.hasSshKey);
   const readyCount = targets.filter((item) => item.allowed).length;
   const blockedCount = targets.length - readyCount;
   let guidance = "SSH targets are ready for use.";
   if (targets.length === 0) {
     guidance = "No SSH key items matched. Try a broader title query.";
-  } else if (readyCount === 0) {
-    guidance = `Matching SSH items are blocked. Add ${policy.allowedTag} to the selected item's notes or tags field.`;
-  } else if (blockedCount > 0) {
-    guidance = `${readyCount} SSH target(s) are ready; ${blockedCount} matching target(s) still need ${policy.allowedTag}.`;
   }
   return { sync, targets, readyCount, blockedCount, guidance };
 }
@@ -31994,13 +32104,701 @@ function assertKeychainAvailable() {
   }
 }
 
+// src/vault-items.ts
+import { constants } from "node:fs";
+import { lstat, mkdtemp, open, readFile, rm as rm3, writeFile as writeFile2 } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { tmpdir as tmpdir2 } from "node:os";
+import { isAbsolute, join as join3 } from "node:path";
+var vaultId = external_exports.uuid().transform((value) => value.toLowerCase());
+var displayName = external_exports.string().trim().min(1);
+var itemKind = external_exports.enum(["login", "secure_note", "card", "identity", "ssh_key"]);
+var localValue = external_exports.discriminatedUnion("field", [
+  external_exports.strictObject({ field: external_exports.enum(["notes", "login_password", "ssh_private_key", "card_number", "card_security_code"]) }),
+  external_exports.strictObject({ field: external_exports.literal("custom_field"), name: displayName })
+]);
+var itemTypes = { login: 1, secure_note: 2, card: 3, identity: 4, ssh_key: 5 };
+var kinds = Object.fromEntries(Object.entries(itemTypes).map(([kind, type]) => [type, kind]));
+var sshFields = {
+  host: ["host", "hostname", "ssh_host", "server", "ip"],
+  user: ["user", "username", "ssh_user", "login_user"],
+  port: ["port", "ssh_port"]
+};
+var nullableText = external_exports.string().nullable().optional();
+var loginUrl = external_exports.strictObject({ uri: external_exports.string(), match: external_exports.int().min(0).max(5).nullable().optional() });
+var localContent = external_exports.strictObject({
+  notes: nullableText,
+  login: external_exports.strictObject({
+    username: nullableText,
+    password: nullableText,
+    totp: nullableText,
+    uris: external_exports.array(loginUrl).optional()
+  }).optional(),
+  card: external_exports.strictObject({
+    cardholderName: nullableText,
+    brand: nullableText,
+    number: nullableText,
+    expMonth: nullableText,
+    expYear: nullableText,
+    code: nullableText
+  }).optional(),
+  identity: external_exports.strictObject({
+    title: nullableText,
+    firstName: nullableText,
+    middleName: nullableText,
+    lastName: nullableText,
+    address1: nullableText,
+    address2: nullableText,
+    address3: nullableText,
+    city: nullableText,
+    state: nullableText,
+    postalCode: nullableText,
+    country: nullableText,
+    company: nullableText,
+    email: nullableText,
+    phone: nullableText,
+    ssn: nullableText,
+    username: nullableText,
+    passportNumber: nullableText,
+    licenseNumber: nullableText
+  }).optional(),
+  fields: external_exports.array(external_exports.strictObject({
+    name: displayName,
+    value: nullableText,
+    type: external_exports.int().min(0).max(3),
+    linkedId: external_exports.int().nullable().optional()
+  })).optional()
+});
+var itemChanges = external_exports.strictObject({
+  name: displayName.optional(),
+  folder_id: vaultId.nullable().optional(),
+  favorite: external_exports.boolean().optional(),
+  reprompt: external_exports.boolean().optional(),
+  login_username: nullableText,
+  login_uris: external_exports.array(loginUrl).optional(),
+  ssh_host: external_exports.string().regex(/^[A-Za-z0-9:][A-Za-z0-9._:-]*$/).optional(),
+  ssh_user: external_exports.string().regex(/^[A-Za-z0-9._-]+$/).optional(),
+  ssh_port: external_exports.int().min(1).max(65535).optional(),
+  data_file: external_exports.string().min(1).optional().describe("User-authorized absolute path to a private JSON file with notes, login/card/identity fields or custom fields."),
+  generate_password: external_exports.boolean().optional(),
+  generate_ssh_key: external_exports.boolean().optional(),
+  ssh_private_key_file: external_exports.string().min(1).optional().describe("User-authorized absolute path to an OpenSSH private key file. The key is read locally.")
+});
+function record2(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+function records(value) {
+  return Array.isArray(value) ? value.map(record2).filter((entry) => Object.keys(entry).length > 0) : [];
+}
+function visibleText(value) {
+  return typeof value === "string" ? redact(value).replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]") : void 0;
+}
+function exactRecord(value, id, label) {
+  const entry = record2(value);
+  if (entry.id !== id) throw new Error(`${label} did not match the requested ID.`);
+  return entry;
+}
+function sshField(fields, aliases) {
+  for (const field of fields) {
+    if ((field.type === 0 || field.type === void 0) && aliases.includes(String(field.name).toLowerCase()) && typeof field.value === "string" && field.value) {
+      return field.value;
+    }
+  }
+  return void 0;
+}
+function summarizeVaultItem(value) {
+  const item = record2(value);
+  const login = record2(item.login);
+  const sshKey = record2(item.sshKey);
+  const fields = records(item.fields);
+  const sshHost = sshField(fields, sshFields.host);
+  const sshUser = sshField(fields, sshFields.user);
+  const sshPort = sshField(fields, sshFields.port);
+  return {
+    id: item.id,
+    name: visibleText(item.name),
+    kind: typeof item.type === "number" ? kinds[item.type] ?? item.type : void 0,
+    favorite: item.favorite === true,
+    reprompt: item.reprompt === 1,
+    folderId: item.folderId ?? null,
+    organizationId: item.organizationId ?? null,
+    collectionIds: Array.isArray(item.collectionIds) ? item.collectionIds : [],
+    canEdit: typeof item.edit === "boolean" ? item.edit : void 0,
+    canViewProtectedFields: typeof item.viewPassword === "boolean" ? item.viewPassword : void 0,
+    revisionDate: item.revisionDate,
+    deletedDate: item.deletedDate ?? null,
+    archivedDate: item.archivedDate ?? null,
+    loginUsername: visibleText(login.username),
+    uriHosts: records(login.uris).flatMap(({ uri }) => {
+      if (typeof uri !== "string") return [];
+      try {
+        const host = new URL(uri).hostname;
+        return host ? [host] : [];
+      } catch {
+        return [];
+      }
+    }),
+    loginCredentialConfigured: Boolean(login.password),
+    hasTotp: Boolean(login.totp),
+    hasNotes: Boolean(item.notes),
+    publicKeyFingerprint: typeof sshKey.keyFingerprint === "string" && /^(SHA256:|MD5:)[A-Fa-f0-9A-Za-z:/+=]+$/.test(sshKey.keyFingerprint) ? sshKey.keyFingerprint : void 0,
+    sshHost: sshHost && /^[A-Za-z0-9:][A-Za-z0-9._:-]*$/.test(sshHost) ? sshHost : void 0,
+    sshUser: sshUser && /^[A-Za-z0-9._-]+$/.test(sshUser) ? sshUser : void 0,
+    sshPort: sshPort && /^\d{1,5}$/.test(sshPort) ? Number(sshPort) : void 0,
+    fields: fields.map(({ name, type }) => ({ name: visibleText(name), type })),
+    attachments: records(item.attachments).map(({ id, fileName, size, sizeName }) => ({ id, fileName: visibleText(fileName), size, sizeName }))
+  };
+}
+async function requireLocalFile(path) {
+  if (!isAbsolute(path)) throw new Error("Use an absolute local file path selected by the user.");
+  try {
+    if ((await lstat(path)).isFile()) return;
+  } catch {
+  }
+  throw new Error("The requested path is not a readable regular file.");
+}
+function selectLocalValue(item, selection) {
+  const values = {
+    notes: item.notes,
+    login_password: record2(item.login).password,
+    ssh_private_key: record2(item.sshKey).privateKey,
+    card_number: record2(item.card).number,
+    card_security_code: record2(item.card).code
+  };
+  let value;
+  if (selection.field === "custom_field") {
+    const matches = records(item.fields).filter((field) => field.name === selection.name);
+    if (matches.length !== 1) throw new Error("Select a custom field with a unique exact name.");
+    value = matches[0]?.value;
+  } else {
+    value = values[selection.field];
+  }
+  if (typeof value !== "string" || value.length === 0) throw new Error("No value is available for the selected field.");
+  return value;
+}
+async function readPrivateFile(path) {
+  await requireLocalFile(path);
+  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    const stat3 = await handle.stat();
+    if (!stat3.isFile() || stat3.size > 1024 * 1024) throw new Error("Use a regular local inputs file of at most 1 MiB.");
+    return await handle.readFile("utf8");
+  } finally {
+    await handle.close();
+  }
+}
+async function readContent(path) {
+  let raw;
+  try {
+    raw = JSON.parse(await readPrivateFile(path));
+  } catch {
+    throw new Error("The private inputs file could not be read as JSON.");
+  }
+  const parsed = localContent.safeParse(raw);
+  if (!parsed.success) throw new Error("The private inputs file does not match the Bridge item schema.");
+  return parsed.data;
+}
+async function prepareSshKey(source) {
+  const directory = await mkdtemp(join3(tmpdir2(), "vaultwarden-ssh-"));
+  const privateFile = join3(directory, "identity");
+  try {
+    if (source) {
+      const privateKey = await readPrivateFile(source);
+      await writeFile2(privateFile, privateKey.endsWith("\n") ? privateKey : `${privateKey}
+`, { mode: 384 });
+      const publicResult = await runCommand("ssh-keygen", ["-y", "-P", "", "-f", privateFile], { timeoutMs: 6e3 });
+      if (publicResult.exitCode !== 0) throw new Error("The selected file could not be read as a passwordless OpenSSH key.");
+      await writeFile2(`${privateFile}.pub`, publicResult.stdout, { mode: 384 });
+    } else {
+      const result = await runCommand("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-C", "", "-f", privateFile], { timeoutMs: 6e3 });
+      if (result.exitCode !== 0) throw new Error("Could not generate an SSH key locally.");
+    }
+    const fingerprint = await runCommand("ssh-keygen", ["-l", "-E", "sha256", "-f", `${privateFile}.pub`], { timeoutMs: 6e3 });
+    const keyFingerprint = fingerprint.stdout.match(/\bSHA256:[\w+/=]+/)?.[0];
+    if (fingerprint.exitCode !== 0 || !keyFingerprint) throw new Error("Could not verify the SSH public-key fingerprint.");
+    return {
+      privateKey: await readFile(privateFile, "utf8"),
+      publicKey: (await readFile(`${privateFile}.pub`, "utf8")).trim(),
+      keyFingerprint
+    };
+  } finally {
+    await rm3(directory, { recursive: true, force: true });
+  }
+}
+function setSshField(fields, names, value) {
+  if (value === void 0) return;
+  const index = fields.findIndex(({ name }) => names.includes(String(name).toLowerCase()));
+  const field = index >= 0 ? { ...fields[index], value: String(value) } : { name: names[0], type: 0, value: String(value) };
+  if (index < 0) fields.push(field);
+  else fields[index] = field;
+}
+function createItemTemplate(template, kind, name, organizationId2, collectionIds2) {
+  const next = {
+    ...record2(template),
+    name,
+    notes: null,
+    type: itemTypes[kind],
+    organizationId: organizationId2 ?? null,
+    collectionIds: collectionIds2 ?? []
+  };
+  if (kind === "login") next.login = { uris: [], username: null, password: null, totp: null };
+  if (kind === "secure_note") next.secureNote = { type: 0 };
+  if (kind === "card") next.card = {};
+  if (kind === "identity") next.identity = {};
+  return next;
+}
+async function applyItemChanges(item, changes) {
+  const updated = { ...item };
+  const file2 = changes.data_file ? await readContent(changes.data_file) : void 0;
+  const loginChange = file2?.login || changes.login_username !== void 0 || changes.login_uris || changes.generate_password;
+  const keyChange = changes.generate_ssh_key || changes.ssh_private_key_file;
+  if (loginChange && item.type !== itemTypes.login) throw new Error("Login fields require a login item.");
+  if (file2?.card && item.type !== itemTypes.card) throw new Error("Card fields require a card item.");
+  if (file2?.identity && item.type !== itemTypes.identity) throw new Error("Identity fields require an identity item.");
+  if (keyChange && item.type !== itemTypes.ssh_key) throw new Error("SSH key material requires an SSH key item.");
+  if (changes.generate_ssh_key && changes.ssh_private_key_file) throw new Error("Choose generation or importing a local SSH key file.");
+  if (changes.generate_password && file2?.login?.password !== void 0) throw new Error("Choose generation or a password from the inputs file.");
+  if (changes.name !== void 0) updated.name = changes.name;
+  if (changes.folder_id !== void 0) updated.folderId = changes.folder_id;
+  if (changes.favorite !== void 0) updated.favorite = changes.favorite;
+  if (changes.reprompt !== void 0) updated.reprompt = changes.reprompt ? 1 : 0;
+  if (file2?.notes !== void 0) updated.notes = file2.notes;
+  if (file2?.card) updated.card = { ...record2(item.card), ...file2.card };
+  if (file2?.identity) updated.identity = { ...record2(item.identity), ...file2.identity };
+  if (loginChange) {
+    const login = { ...record2(item.login), ...file2?.login };
+    if (changes.login_username !== void 0) login.username = changes.login_username;
+    if (changes.login_uris !== void 0) login.uris = changes.login_uris;
+    if (changes.generate_password) login.password = `${randomBytes(24).toString("base64url")}!Aa0`;
+    updated.login = login;
+  }
+  if (keyChange) updated.sshKey = await prepareSshKey(changes.ssh_private_key_file);
+  if (item.type === itemTypes.ssh_key && !record2(updated.sshKey).privateKey) {
+    throw new Error("Choose generation or a local private-key file for a new SSH key item.");
+  }
+  if (file2?.fields || changes.ssh_host !== void 0 || changes.ssh_user !== void 0 || changes.ssh_port !== void 0) {
+    const fields = file2?.fields ? [...file2.fields] : records(item.fields);
+    setSshField(fields, sshFields.host, changes.ssh_host);
+    setSshField(fields, sshFields.user, changes.ssh_user);
+    setSshField(fields, sshFields.port, changes.ssh_port);
+    updated.fields = fields;
+  }
+  return updated;
+}
+
+// src/vault-tools.ts
+import { chmod as chmod2, link, mkdtemp as mkdtemp2, rm as rm4, writeFile as writeFile3 } from "node:fs/promises";
+import { dirname as dirname2, isAbsolute as isAbsolute2, join as join4 } from "node:path";
+var itemId = { item_id: vaultId };
+var organizationId = { organization_id: vaultId };
+var collectionId = { ...organizationId, collection_id: vaultId };
+var attachmentId = { ...itemId, attachment_id: external_exports.string().regex(/^[A-Za-z0-9_-]{4,128}$/) };
+var collectionIds = external_exports.array(vaultId).min(1).transform((ids) => [...new Set(ids)]);
+var confirm = external_exports.literal(true).describe("Set only after the user explicitly approves this exact target and action.");
+var accessLevel = external_exports.enum(["view", "view_hidden", "edit", "edit_hidden", "manage", "remove"]);
+var accessRule = external_exports.object({
+  id: vaultId,
+  readOnly: external_exports.boolean(),
+  hidePasswords: external_exports.boolean(),
+  manage: external_exports.boolean().default(false)
+});
+function collectionAccess(entry) {
+  if (entry.users === void 0 || entry.groups === void 0) {
+    throw new Error("Vaultwarden did not return the complete collection access rules.");
+  }
+  const rules = external_exports.array(accessRule);
+  return { users: rules.parse(entry.users ?? []), groups: rules.parse(entry.groups ?? []) };
+}
+function accessSummary(entry) {
+  const rules = collectionAccess(entry);
+  const summary = (rule) => ({
+    id: rule.id,
+    readOnly: rule.readOnly,
+    protectedFieldsHidden: rule.hidePasswords,
+    canManage: rule.manage
+  });
+  return { ...locationSummary(entry), users: rules.users.map(summary), groups: rules.groups.map(summary) };
+}
+function locationSummary(entry) {
+  const data = record2(entry);
+  return {
+    id: data.id,
+    name: visibleText(data.name),
+    organizationId: data.organizationId,
+    readOnly: typeof data.readOnly === "boolean" ? data.readOnly : void 0,
+    protectedFieldsHidden: typeof data.hidePasswords === "boolean" ? data.hidePasswords : void 0,
+    canManage: typeof data.manage === "boolean" ? data.manage : void 0,
+    role: typeof data.type === "number" ? data.type : void 0,
+    status: typeof data.status === "number" ? data.status : void 0
+  };
+}
+async function itemById(bw, id) {
+  return exactRecord(await bw.getItem(id), id, "Vault item");
+}
+async function readBack(bw, id) {
+  await bw.sync();
+  return summarizeVaultItem(await itemById(bw, id));
+}
+function requireAttachment(item, id) {
+  if (!records(item.attachments).some((file2) => file2.id === id)) {
+    throw new Error("That attachment ID is not present on the requested item.");
+  }
+}
+function requireNoReprompt(item) {
+  if (item.reprompt === 1) throw new Error("This item requires the master-password prompt in the web vault.");
+}
+async function requireProtectedAccess(bw, item) {
+  requireNoReprompt(item);
+  if (item.viewPassword === false) throw new Error("This account cannot view protected fields for the selected item.");
+  if (!item.organizationId || item.viewPassword === true) return;
+  const login = record2(item.login);
+  if (login.password || login.totp) return;
+  const organization = (await bw.list("organizations")).map(record2).find((entry) => entry.id === item.organizationId);
+  if (organization?.type === 0 && organization.status === 2 && organization.enabled === true) return;
+  throw new Error("The CLI did not confirm permission to view protected fields for this shared item. Use the web vault.");
+}
+async function collectionById(bw, organizationId2, id) {
+  const collection = exactRecord(await bw.getObject("org-collection", id, organizationId2), id, "Vault collection");
+  if (collection.organizationId !== organizationId2) throw new Error("The collection did not match the requested organization.");
+  return collection;
+}
+async function saveLocalFile(path, prepare) {
+  if (!isAbsolute2(path)) throw new Error("Use an absolute output path selected by the user.");
+  let temporary;
+  try {
+    temporary = await mkdtemp2(join4(dirname2(path), ".vaultwarden-"));
+    const file2 = join4(temporary, "data");
+    await prepare(file2);
+    await chmod2(file2, 384);
+    await link(file2, path);
+  } catch (error51) {
+    if (error51.code === "EEXIST") throw new Error("The selected output path already exists.");
+    throw new Error("The file could not be saved to the selected path.");
+  } finally {
+    if (temporary) await rm4(temporary, { recursive: true, force: true });
+  }
+}
+function registerVaultTools(server, client, wrap2) {
+  let pendingOperation = Promise.resolve();
+  function tool(name, description, inputSchema, operation, handler) {
+    server.registerTool(name, {
+      title: name,
+      description,
+      inputSchema,
+      annotations: {
+        readOnlyHint: operation === "read",
+        destructiveHint: operation === "destructive",
+        idempotentHint: operation === "read",
+        openWorldHint: true
+      }
+    }, (async (input) => wrap2(async () => {
+      const task = pendingOperation.then(async () => {
+        const bw = await client();
+        await bw.sync();
+        return handler(bw, input);
+      });
+      pendingOperation = task.catch(() => void 0);
+      return task;
+    })));
+  }
+  tool("list_vault_items", "Sync and list accessible items with metadata only. Use exact item IDs for mutations.", {
+    query: external_exports.string().trim().min(1).optional(),
+    kind: itemKind.optional(),
+    state: external_exports.enum(["active", "archived", "trash"]).default("active"),
+    folder_id: vaultId.nullable().optional(),
+    collection_id: vaultId.optional(),
+    organization_id: vaultId.optional(),
+    favorite: external_exports.boolean().optional(),
+    offset: external_exports.int().min(0).default(0),
+    limit: external_exports.int().min(1).max(200).default(50)
+  }, "read", async (bw, args) => {
+    const entries = (await bw.list("items", { search: args.query, state: args.state })).map(summarizeVaultItem).filter((item) => {
+      if (args.state === "active" && (item.deletedDate || item.archivedDate)) return false;
+      if (args.state === "archived" && (!item.archivedDate || item.deletedDate)) return false;
+      if (args.state === "trash" && !item.deletedDate) return false;
+      return (!args.kind || item.kind === args.kind) && (args.folder_id === void 0 || item.folderId === args.folder_id) && (!args.organization_id || item.organizationId === args.organization_id) && (!args.collection_id || item.collectionIds.includes(args.collection_id)) && (args.favorite === void 0 || item.favorite === args.favorite);
+    });
+    return { total: entries.length, items: entries.slice(args.offset, args.offset + args.limit) };
+  });
+  tool(
+    "get_vault_item",
+    "Get one item by ID, including safe metadata, attachments and effective access flags.",
+    itemId,
+    "read",
+    async (bw, { item_id }) => summarizeVaultItem(await itemById(bw, item_id))
+  );
+  tool("get_vault_ssh_public_key", "Return the OpenSSH public key of one SSH item. Private key material is never returned.", itemId, "read", async (bw, { item_id }) => {
+    const key = record2((await itemById(bw, item_id)).sshKey);
+    const match = typeof key.publicKey === "string" ? key.publicKey.match(/^(ssh-(?:ed25519|rsa|dss)|(?:sk-)?ecdsa-sha2-nistp(?:256|384|521)(?:@openssh\.com)?|sk-ssh-ed25519@openssh\.com) ([A-Za-z0-9+/]+=*)(?:\s|$)/) : void 0;
+    if (!match) throw new Error("This item has no recognized OpenSSH public key.");
+    return { id: item_id, openSsh: `${match[1]} ${match[2]}` };
+  });
+  tool("save_vault_item_value", "Write one selected protected field to an explicitly approved absolute path with mode 0600. The tool reports only whether the file was saved.", {
+    ...itemId,
+    selection: localValue,
+    output_path: external_exports.string().min(1),
+    confirm_local_copy: confirm
+  }, "write", async (bw, { item_id, selection, output_path }) => {
+    const item = await itemById(bw, item_id);
+    if (item.deletedDate) throw new Error("Restore the item from Trash before using its credentials.");
+    await requireProtectedAccess(bw, item);
+    const value = selectLocalValue(item, selection);
+    await saveLocalFile(output_path, (file2) => writeFile3(file2, value, { mode: 384, flag: "wx" }));
+    return { id: item_id, saved: true };
+  });
+  tool("create_vault_item", "Create a login, secure note, card, identity or SSH key in a personal vault or organization. Organization items can be left unassigned. Supply private contents via a local JSON/key file or generate a credential locally.", {
+    ...itemChanges.shape,
+    name: displayName,
+    kind: itemKind,
+    organization_id: vaultId.optional().describe("The destination organization. Omit for a personal item."),
+    collection_ids: external_exports.array(vaultId).optional().describe("Organization collections. Omit or pass an empty array to create the item under Unassigned."),
+    confirm_sharing: confirm.optional().describe("Required for an organization item. The user must approve the destination organization and any selected collections.")
+  }, "write", async (bw, args) => {
+    if (args.organization_id && !args.confirm_sharing) {
+      throw new Error("Confirm the destination organization before creating the item.");
+    }
+    if (!args.organization_id && args.collection_ids) throw new Error("Collections require an organization ID.");
+    const destinationCollections = [...new Set(args.collection_ids ?? [])];
+    const base = createItemTemplate(await bw.getTemplate("item"), args.kind, args.name, args.organization_id, destinationCollections);
+    const input = { ...args, generate_ssh_key: args.generate_ssh_key ?? (args.kind === "ssh_key" && !args.ssh_private_key_file) };
+    const created = record2(await bw.createObject("item", await applyItemChanges(base, input)));
+    const id = vaultId.parse(created.id);
+    const item = await readBack(bw, id);
+    if (args.organization_id && (item.organizationId !== args.organization_id || item.collectionIds.length !== destinationCollections.length || !destinationCollections.every((collection) => item.collectionIds.includes(collection)))) {
+      throw new Error("The saved organization or collections differ from the requested destination. Check the item before retrying.");
+    }
+    return item;
+  });
+  tool("update_vault_item", "Update only the supplied fields of the exact item. Private changes come from a local inputs/key file.", {
+    ...itemId,
+    changes: itemChanges,
+    revision_date: external_exports.string().optional()
+  }, "write", async (bw, { item_id, changes, revision_date }) => {
+    const current = await itemById(bw, item_id);
+    if (current.deletedDate) throw new Error("Restore the item from Trash before editing it.");
+    if (revision_date !== void 0 && revision_date !== current.revisionDate) throw new Error("The item has changed. Read the latest item before editing.");
+    requireNoReprompt(current);
+    if (current.type === 1 && current.organizationId) await requireProtectedAccess(bw, current);
+    const updated = await applyItemChanges(current, changes);
+    if (JSON.stringify(updated) === JSON.stringify(current)) return summarizeVaultItem(current);
+    await bw.editObject("item", item_id, updated);
+    return readBack(bw, item_id);
+  });
+  const transitions = {
+    trash: { action: "delete", field: "deletedDate", desired: true, text: "Move one item to Trash. It can be restored.", operation: "destructive" },
+    restore: { action: "restore", field: "deletedDate", desired: false, text: "Restore one item from Trash.", operation: "write" },
+    archive: { action: "archive", field: "archivedDate", desired: true, text: "Archive one item.", operation: "write" },
+    unarchive: { action: "restore", field: "archivedDate", desired: false, text: "Move one archived item back to the active vault.", operation: "write" }
+  };
+  for (const [name, transition] of Object.entries(transitions)) {
+    tool(`${name}_vault_item`, transition.text, itemId, transition.operation, async (bw, { item_id }) => {
+      const current = await itemById(bw, item_id);
+      if (transition.field === "archivedDate" && current.deletedDate) throw new Error("Restore the item from Trash first.");
+      if (Boolean(current[transition.field]) === transition.desired) return summarizeVaultItem(current);
+      await bw.changeItemState(transition.action, item_id);
+      const item = await readBack(bw, item_id);
+      if (Boolean(item[transition.field]) !== transition.desired) throw new Error("The requested item state could not be verified after sync.");
+      return item;
+    });
+  }
+  tool("purge_vault_item", "Permanently delete an item already in Trash after explicit user approval.", {
+    ...itemId,
+    confirm_permanent: confirm
+  }, "destructive", async (bw, { item_id }) => {
+    const current = await itemById(bw, item_id);
+    if (!current.deletedDate) throw new Error("Move the item to Trash before requesting permanent deletion.");
+    await bw.changeItemState("delete", item_id, true);
+    await bw.sync();
+    if ((await bw.list("items", { state: "trash" })).some((item) => record2(item).id === item_id)) {
+      throw new Error("The item is still visible in Trash after sync.");
+    }
+    return { id: item_id, permanentlyDeleted: true };
+  });
+  tool("list_vault_locations", "List personal folders, joined organizations and collections accessible to this account.", {}, "read", async (bw) => {
+    return {
+      folders: (await bw.list("folders")).map(locationSummary),
+      organizations: (await bw.list("organizations")).map(locationSummary),
+      collections: (await bw.list("collections")).map(locationSummary)
+    };
+  });
+  tool(
+    "list_vault_organization_members",
+    "List member IDs, roles and statuses for an organization, when permitted by the account.",
+    organizationId,
+    "read",
+    async (bw, { organization_id }) => (await bw.list("org-members", { organizationId: organization_id })).map(locationSummary)
+  );
+  tool("create_vault_folder", "Create a personal vault folder.", { name: displayName }, "write", async (bw, { name }) => {
+    const id = vaultId.parse(record2(await bw.createObject("folder", { name })).id);
+    return locationSummary(exactRecord(await bw.getObject("folder", id), id, "Vault folder"));
+  });
+  tool("rename_vault_folder", "Rename one personal vault folder.", { folder_id: vaultId, name: displayName }, "write", async (bw, { folder_id, name }) => {
+    const current = exactRecord(await bw.getObject("folder", folder_id), folder_id, "Vault folder");
+    await bw.editObject("folder", folder_id, { ...current, name });
+    return locationSummary(exactRecord(await bw.getObject("folder", folder_id), folder_id, "Vault folder"));
+  });
+  tool("delete_vault_folder", "Delete one personal vault folder after explicit approval. Bitwarden manages the item assignments.", {
+    folder_id: vaultId,
+    confirm_delete: confirm
+  }, "destructive", async (bw, { folder_id }) => {
+    exactRecord(await bw.getObject("folder", folder_id), folder_id, "Vault folder");
+    await bw.deleteObject("folder", folder_id);
+    await bw.sync();
+    if ((await bw.list("folders")).some((folder) => record2(folder).id === folder_id)) throw new Error("The folder is still visible after sync.");
+    return { id: folder_id, deleted: true };
+  });
+  tool(
+    "list_vault_organization_collections",
+    "List this organization's collections using its management permissions.",
+    organizationId,
+    "read",
+    async (bw, { organization_id }) => (await bw.list("org-collections", { organizationId: organization_id })).map(locationSummary)
+  );
+  tool(
+    "get_vault_collection_access",
+    "Read the users and groups assigned to a collection and their access rules. Requires management permission.",
+    collectionId,
+    "read",
+    async (bw, { organization_id, collection_id }) => accessSummary(await collectionById(bw, organization_id, collection_id))
+  );
+  tool("set_vault_collection_access", "Update or remove one member or group assignment. Preserve all other collection rules. Requires explicit approval for the selected assignment.", {
+    ...collectionId,
+    principal: external_exports.enum(["member", "group"]),
+    principal_id: vaultId,
+    access: accessLevel,
+    confirm_access_change: confirm
+  }, "destructive", async (bw, { organization_id, collection_id, principal, principal_id, access: access2 }) => {
+    const current = await collectionById(bw, organization_id, collection_id);
+    const rules = collectionAccess(current);
+    const principals = principal === "member" ? "users" : "groups";
+    const previous = rules[principals].find((rule) => rule.id === principal_id);
+    const next = access2 === "remove" ? void 0 : {
+      id: principal_id,
+      readOnly: access2 === "view" || access2 === "view_hidden",
+      hidePasswords: access2 === "view_hidden" || access2 === "edit_hidden",
+      manage: access2 === "manage"
+    };
+    if (JSON.stringify(previous) === JSON.stringify(next)) return accessSummary(current);
+    rules[principals] = rules[principals].filter((rule) => rule.id !== principal_id);
+    if (next) rules[principals].push(next);
+    await bw.editObject("org-collection", collection_id, { ...current, ...rules }, organization_id);
+    const updated = await collectionById(bw, organization_id, collection_id);
+    const actual = collectionAccess(updated)[principals].find((rule) => rule.id === principal_id);
+    if (JSON.stringify(actual) !== JSON.stringify(next)) throw new Error("The access change could not be verified after saving.");
+    return accessSummary(updated);
+  });
+  tool("create_vault_collection", "Create a collection where the current account can manage the organization.", {
+    ...organizationId,
+    name: displayName
+  }, "write", async (bw, { organization_id, name }) => {
+    const template = record2(await bw.getTemplate("org-collection"));
+    const data = { ...template, name, organizationId: organization_id, users: [], groups: [] };
+    const id = vaultId.parse(record2(await bw.createObject("org-collection", data, organization_id)).id);
+    return locationSummary(await collectionById(bw, organization_id, id));
+  });
+  tool("rename_vault_collection", "Rename a collection while preserving its existing access rules.", {
+    ...collectionId,
+    name: displayName
+  }, "write", async (bw, { organization_id, collection_id, name }) => {
+    const current = await collectionById(bw, organization_id, collection_id);
+    const rules = collectionAccess(current);
+    await bw.editObject("org-collection", collection_id, { ...current, ...rules, name }, organization_id);
+    return locationSummary(await collectionById(bw, organization_id, collection_id));
+  });
+  tool("delete_vault_collection", "Delete one organization collection after reviewing affected items and obtaining explicit approval.", {
+    ...collectionId,
+    confirm_delete: confirm
+  }, "destructive", async (bw, { organization_id, collection_id }) => {
+    await collectionById(bw, organization_id, collection_id);
+    await bw.deleteObject("org-collection", collection_id, organization_id);
+    await bw.sync();
+    if ((await bw.list("org-collections", { organizationId: organization_id })).some((collection) => record2(collection).id === collection_id)) {
+      throw new Error("The collection is still visible after sync.");
+    }
+    return { id: collection_id, organizationId: organization_id, deleted: true };
+  });
+  tool("set_vault_item_collections", "Replace an organization item's collection access. Review the exact destination collections with the user first.", {
+    ...itemId,
+    ...organizationId,
+    collection_ids: collectionIds,
+    confirm_sharing: confirm
+  }, "destructive", async (bw, { item_id, organization_id, collection_ids }) => {
+    const current = await itemById(bw, item_id);
+    if (current.organizationId !== organization_id) throw new Error("The item is not owned by the specified organization.");
+    await bw.setItemCollections(item_id, organization_id, collection_ids);
+    const updated = await readBack(bw, item_id);
+    if (updated.collectionIds.length !== collection_ids.length || !collection_ids.every((id) => updated.collectionIds.includes(id))) {
+      throw new Error("The final collection access differs from what was requested.");
+    }
+    return updated;
+  });
+  tool("move_vault_item_to_organization", "Transfer a personal item to an organization and share it with the approved collections.", {
+    ...itemId,
+    ...organizationId,
+    collection_ids: collectionIds,
+    confirm_transfer: confirm
+  }, "destructive", async (bw, { item_id, organization_id, collection_ids }) => {
+    const current = await itemById(bw, item_id);
+    if (current.organizationId || current.deletedDate) throw new Error("Select an active personal item to transfer.");
+    await bw.moveItemToOrganization(item_id, organization_id, collection_ids);
+    const moved = await readBack(bw, item_id);
+    if (moved.organizationId !== organization_id || !collection_ids.every((id) => moved.collectionIds.includes(id))) {
+      throw new Error("The item transfer could not be verified after sync.");
+    }
+    return moved;
+  });
+  tool("add_vault_attachment", "Attach a user-selected local regular file to one vault item.", {
+    ...itemId,
+    local_path: external_exports.string().min(1)
+  }, "write", async (bw, { item_id, local_path }) => {
+    await requireLocalFile(local_path);
+    await itemById(bw, item_id);
+    await bw.addAttachment(item_id, local_path);
+    return readBack(bw, item_id);
+  });
+  tool("download_vault_attachment", "Download one attachment to an explicit absolute local path, without overwriting an existing file.", {
+    ...attachmentId,
+    output_path: external_exports.string().min(1)
+  }, "write", async (bw, { item_id, attachment_id, output_path }) => {
+    const item = await itemById(bw, item_id);
+    requireNoReprompt(item);
+    requireAttachment(item, attachment_id);
+    await saveLocalFile(output_path, (file2) => bw.saveAttachment(item_id, attachment_id, file2));
+    return { itemId: item_id, attachmentId: attachment_id, saved: true };
+  });
+  tool("delete_vault_attachment", "Permanently delete one attachment from the specified item after explicit approval.", {
+    ...attachmentId,
+    confirm_permanent: confirm
+  }, "destructive", async (bw, { item_id, attachment_id }) => {
+    requireAttachment(await itemById(bw, item_id), attachment_id);
+    await bw.deleteAttachment(item_id, attachment_id);
+    const item = await readBack(bw, item_id);
+    if (item.attachments.some((file2) => file2.id === attachment_id)) throw new Error("The attachment is still present after sync.");
+    return item;
+  });
+}
+
 // src/server.ts
+var version2 = "0.3.1";
 function buildServer(env = process.env) {
   const server = new McpServer({
     name: "codex-vaultwarden-bridge",
-    version: "0.2.0"
+    version: version2
   });
-  const policy = loadPolicy(env);
+  const vaultClient = async () => {
+    const bw = new BitwardenCli(await buildEffectiveBwEnv(env));
+    await bw.verifySelectedProfile();
+    return bw;
+  };
+  registerVaultTools(server, vaultClient, wrap);
+  const sshTarget = async (id) => {
+    const bw = await vaultClient();
+    if (env.VAULTWARDEN_BRIDGE_PROFILE_SERVER) await bw.sync();
+    const item = record2(await bw.getItem(id));
+    if (item.deletedDate) throw new Error("Restore the item from Trash before using its SSH credentials.");
+    await requireProtectedAccess(bw, item);
+    return extractSshTarget(item);
+  };
   registerReadTool(server, "get_bridge_status", "Show bw, ssh, and ssh-agent status.", {}, async () => {
     const effectiveEnv = await buildEffectiveBwEnv(env, { ignoreKeychainErrors: true });
     const bw = new BitwardenCli(effectiveEnv);
@@ -32011,6 +32809,7 @@ function buildServer(env = process.env) {
       binaryStatus("scp")
     ]);
     return {
+      version: version2,
       bitwarden: bwStatus,
       ssh: sshStatus,
       sshAdd: sshAddStatus,
@@ -32019,7 +32818,6 @@ function buildServer(env = process.env) {
         ready: Boolean(effectiveEnv.SSH_AUTH_SOCK),
         guidance: effectiveEnv.SSH_AUTH_SOCK ? "ssh-agent is available for optional repeated access." : "ssh-agent is not available. run_ssh, upload_files, download_files, and deploy_artifact will use temporary 0600 keys automatically."
       },
-      policy,
       keychain: await getKeychainStatus(env),
       environment: environmentStatus(env)
     };
@@ -32169,10 +32967,7 @@ function buildServer(env = process.env) {
         openWorldHint: true
       }
     },
-    async () => wrap(async () => {
-      const bwEnv = await buildEffectiveBwEnv(env);
-      return new BitwardenCli(bwEnv).sync();
-    })
+    async () => wrap(async () => (await vaultClient()).sync())
   );
   registerReadTool(
     server,
@@ -32183,8 +32978,8 @@ function buildServer(env = process.env) {
       sync: external_exports.boolean().optional()
     },
     async (args) => {
-      const bw = new BitwardenCli(await buildEffectiveBwEnv(env));
-      return discoverSshTargets(bw, policy, { query: args.query, sync: args.sync });
+      const bw = await vaultClient();
+      return discoverSshTargets(bw, { query: args.query, sync: args.sync });
     }
   );
   registerReadTool(
@@ -32193,12 +32988,12 @@ function buildServer(env = process.env) {
     "Search vault items and return safe summaries only. Secret values are never returned.",
     {
       query: external_exports.string().optional(),
-      include_unallowed: external_exports.boolean().optional()
+      include_unallowed: external_exports.boolean().optional().describe("Deprecated; all matching items are returned.")
     },
     async (args) => {
-      const bw = new BitwardenCli(await buildEffectiveBwEnv(env));
+      const bw = await vaultClient();
       const items = await bw.listItems(args.query);
-      return items.filter((item) => args.include_unallowed || isAllowedItem(item, policy)).map((item) => summarizeItem(item, policy));
+      return items.map((item) => summarizeItem(item));
     }
   );
   registerReadTool(
@@ -32209,8 +33004,8 @@ function buildServer(env = process.env) {
       item_id: external_exports.string().min(1)
     },
     async (args) => {
-      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-      return summarizeItem(item, policy);
+      const item = await (await vaultClient()).getItem(args.item_id);
+      return summarizeItem(item);
     }
   );
   server.registerTool(
@@ -32235,8 +33030,7 @@ function buildServer(env = process.env) {
           "ssh-agent is not available because SSH_AUTH_SOCK is unset. Use run_ssh or the file transfer tools; they use temporary 0600 keys automatically."
         );
       }
-      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-      const target = extractSshTarget(item, policy);
+      const target = await sshTarget(args.item_id);
       return addTargetToSshAgent(target, args.ttl_seconds ?? defaultTtl(env));
     })
   );
@@ -32265,8 +33059,7 @@ function buildServer(env = process.env) {
           "use_agent=true requires SSH_AUTH_SOCK. Omit use_agent to use an automatically deleted temporary key."
         );
       }
-      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-      const target = extractSshTarget(item, policy);
+      const target = await sshTarget(args.item_id);
       return runSshCommand(target, args.command, {
         timeoutMs: args.timeout_ms,
         useAgent: args.use_agent,
@@ -32294,8 +33087,7 @@ function buildServer(env = process.env) {
       }
     },
     async (args) => wrap(async () => {
-      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-      const target = extractSshTarget(item, policy);
+      const target = await sshTarget(args.item_id);
       return uploadFiles(target, args.local_paths, args.remote_directory, {
         overwrite: args.overwrite,
         timeoutMs: args.timeout_ms
@@ -32322,8 +33114,7 @@ function buildServer(env = process.env) {
       }
     },
     async (args) => wrap(async () => {
-      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-      const target = extractSshTarget(item, policy);
+      const target = await sshTarget(args.item_id);
       return downloadFiles(target, args.remote_paths, args.local_directory, {
         overwrite: args.overwrite,
         timeoutMs: args.timeout_ms
@@ -32336,8 +33127,7 @@ function buildServer(env = process.env) {
     "Build a checksum-bound atomic deployment plan and return its exact confirmation token. This does not upload or modify the server.",
     deploymentInputSchema(),
     async (args) => {
-      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-      const target = extractSshTarget(item, policy);
+      const target = await sshTarget(args.item_id);
       const plan = await createDeploymentPlan(target, deploymentRequest(args));
       return { plan, confirmation: deploymentConfirmation(plan) };
     }
@@ -32360,8 +33150,7 @@ function buildServer(env = process.env) {
       }
     },
     async (args) => wrap(async () => {
-      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-      const target = extractSshTarget(item, policy);
+      const target = await sshTarget(args.item_id);
       return deployArtifact(
         target,
         deploymentRequest(args),
@@ -32379,8 +33168,7 @@ function buildServer(env = process.env) {
       command: external_exports.string().min(1)
     },
     async (args) => {
-      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-      const target = extractSshTarget(item, policy);
+      const target = await sshTarget(args.item_id);
       return {
         alias: target.alias,
         confirmation: commandConfirmation(target.alias, args.command)
@@ -32388,12 +33176,6 @@ function buildServer(env = process.env) {
     }
   );
   return server;
-}
-function loadPolicy(env) {
-  return {
-    allowedTag: env.VAULTWARDEN_BRIDGE_ALLOWED_TAG || "codex:ssh",
-    requireTag: (env.VAULTWARDEN_BRIDGE_REQUIRE_TAG || "true").toLowerCase() !== "false"
-  };
 }
 function defaultTtl(env) {
   const parsed = Number.parseInt(
@@ -32479,8 +33261,8 @@ async function wrap(handler) {
     };
   }
 }
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const server = buildServer();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const server = buildServer(loadProfileEnvironment());
   const transport = new StdioServerTransport();
   server.connect(transport).catch((error51) => {
     console.error(error51);

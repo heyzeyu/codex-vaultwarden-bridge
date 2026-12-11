@@ -1,19 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { extractSshTarget, isAllowedItem, summarizeItem } from "../src/vault.js";
-
-const policy = { allowedTag: "codex:ssh", requireTag: true };
+import { extractSshTarget, summarizeItem } from "../src/vault.js";
 
 describe("vault item helpers", () => {
   it("summarizes items without returning secret values", () => {
     const item = {
       id: "item-1",
       name: "HK VPS",
-      notes: "codex:ssh",
+      notes: "production server",
       login: {
         username: "root",
         password: "never-return",
-        uris: [{ uri: "ssh://172.93.188.37" }]
+        uris: [{ uri: "ssh://203.0.113.37" }]
       },
       fields: [
         { name: "ssh_private_key", value: "secret-key" },
@@ -21,24 +19,18 @@ describe("vault item helpers", () => {
       ]
     };
 
-    expect(summarizeItem(item, policy)).toEqual({
+    expect(summarizeItem(item)).toEqual({
       id: "item-1",
       name: "HK VPS",
       type: undefined,
       folderId: null,
       collectionIds: undefined,
       loginUsername: "root",
-      uriHosts: ["172.93.188.37"],
+      uriHosts: ["203.0.113.37"],
       fieldNames: ["ssh_private_key", "port"],
       hasSshKey: true,
       allowed: true
     });
-  });
-
-  it("requires the configured codex tag by default", () => {
-    expect(isAllowedItem({ notes: "codex:ssh" }, policy)).toBe(true);
-    expect(isAllowedItem({ notes: "not-codex:ssh-access" }, policy)).toBe(false);
-    expect(isAllowedItem({ notes: "personal" }, policy)).toBe(false);
   });
 
   it("extracts SSH target details from custom fields", () => {
@@ -46,57 +38,29 @@ describe("vault item helpers", () => {
     const target = extractSshTarget(
       {
         name: "HK VPS",
-        notes: "codex:ssh",
+        notes: "production server",
         fields: [
-          { name: "host", value: "172.93.188.37" },
+          { name: "host", value: "203.0.113.37" },
           { name: "user", value: "root" },
           { name: "port", value: "22" },
           { name: "ssh_private_key", value: privateKey }
         ]
-      },
-      policy
+      }
     );
 
     expect(target).toMatchObject({
       alias: "HK VPS",
-      host: "172.93.188.37",
+      host: "203.0.113.37",
       user: "root",
       port: 22,
       privateKey
     });
   });
 
-  it("rejects untagged SSH targets", () => {
-    expect(() =>
-      extractSshTarget(
-        {
-          name: "HK VPS",
-          fields: [
-            { name: "host", value: "172.93.188.37" },
-            { name: "user", value: "root" },
-            { name: "ssh_private_key", value: "secret" }
-          ]
-        },
-        policy
-      )
-    ).toThrow(/not allowed/);
-  });
-
-  it("explains how to authorize a blocked item", () => {
+  it("allows untagged SSH targets", () => {
     expect(
-      summarizeItem(
-        {
-          id: "blocked",
-          name: "Blocked VPS",
-          sshKey: { privateKey: "secret" }
-        },
-        policy
-      )
-    ).toMatchObject({
-      allowed: false,
-      hasSshKey: true,
-      blockedReason: expect.stringContaining("codex:ssh")
-    });
+      summarizeItem({ id: "untagged", name: "Untagged VPS", sshKey: { privateKey: "secret" } })
+    ).toMatchObject({ allowed: true, hasSshKey: true });
   });
 
   it("rejects SSH option injection through vault fields", () => {
@@ -104,14 +68,13 @@ describe("vault item helpers", () => {
       extractSshTarget(
         {
           name: "Unsafe VPS",
-          notes: "codex:ssh",
+          notes: "production server",
           fields: [
             { name: "host", value: "-oProxyCommand=bad" },
             { name: "user", value: "root" },
             { name: "ssh_private_key", value: "secret" }
           ]
-        },
-        policy
+        }
       )
     ).toThrow(/unsafe SSH host/);
   });

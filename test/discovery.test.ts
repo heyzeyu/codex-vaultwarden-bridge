@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { discoverSshTargets } from "../src/discovery.js";
 
-const policy = { allowedTag: "codex:ssh", requireTag: true };
 const privateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\ntest\n-----END OPENSSH PRIVATE KEY-----";
 
 describe("SSH target discovery", () => {
-  it("syncs and reports ready and blocked targets together", async () => {
+  it("syncs and reports all SSH targets as ready", async () => {
     const result = await discoverSshTargets(
       {
         sync: async () => ({ status: "synced", message: "ok" }),
@@ -14,7 +13,7 @@ describe("SSH target discovery", () => {
           {
             id: "ready",
             name: "Ready VPS",
-            notes: "codex:ssh",
+            notes: "production server",
             sshKey: { privateKey }
           },
           {
@@ -26,18 +25,16 @@ describe("SSH target discovery", () => {
           { id: "login", name: "Not SSH", login: { username: "user" } }
         ]
       },
-      policy,
       { query: "VPS" }
     );
 
     expect(result.sync).toEqual({ attempted: true, ok: true, message: "ok" });
     expect(result.targets).toHaveLength(2);
-    expect(result.readyCount).toBe(1);
-    expect(result.blockedCount).toBe(1);
+    expect(result.readyCount).toBe(2);
+    expect(result.blockedCount).toBe(0);
     expect(result.targets[1]).toMatchObject({
       name: "Blocked VPS",
-      allowed: false,
-      blockedReason: expect.stringContaining("codex:ssh")
+      allowed: true
     });
   });
 
@@ -48,8 +45,7 @@ describe("SSH target discovery", () => {
           throw new Error("network unavailable");
         },
         listItems: async () => []
-      },
-      policy
+      }
     );
 
     expect(result.sync).toEqual({
