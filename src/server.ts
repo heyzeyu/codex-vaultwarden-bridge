@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
 import { BitwardenCli } from "./bitwarden.js";
@@ -15,22 +16,37 @@ import {
   KEYCHAIN_SECRET_NAMES,
   saveKeychainSecrets
 } from "./keychain.js";
+import { loadProfileEnvironment } from "./profile.js";
 import { redactObject } from "./redact.js";
 import { addTargetToSshAgent, commandConfirmation, runSshCommand } from "./ssh.js";
 import { downloadFiles, uploadFiles } from "./transfer.js";
-import {
-  extractSshTarget,
-  isAllowedItem,
-  summarizeItem,
-  type BridgePolicy
-} from "./vault.js";
+import { extractSshTarget, summarizeItem } from "./vault.js";
+import { record } from "./vault-items.js";
+import { registerVaultTools, requireProtectedAccess } from "./vault-tools.js";
+
+const version = "0.3.1";
 
 export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
   const server = new McpServer({
     name: "codex-vaultwarden-bridge",
-    version: "0.2.0"
+    version
   });
-  const policy = loadPolicy(env);
+
+  const vaultClient = async () => {
+    const bw = new BitwardenCli(await buildEffectiveBwEnv(env));
+    await bw.verifySelectedProfile();
+    return bw;
+  };
+  registerVaultTools(server, vaultClient, wrap);
+
+  const sshTarget = async (id: string) => {
+    const bw = await vaultClient();
+    if (env.VAULTWARDEN_BRIDGE_PROFILE_SERVER) await bw.sync();
+    const item = record(await bw.getItem(id));
+    if (item.deletedDate) throw new Error("Restore the item from Trash before using its SSH credentials.");
+    await requireProtectedAccess(bw, item);
+    return extractSshTarget(item);
+  };
 
   registerReadTool(server, "get_bridge_status", "Show bw, ssh, and ssh-agent status.", {}, async () => {
     const effectiveEnv = await buildEffectiveBwEnv(env, { ignoreKeychainErrors: true });
@@ -42,6 +58,7 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
       binaryStatus("scp")
     ]);
     return {
+      version,
       bitwarden: bwStatus,
       ssh: sshStatus,
       sshAdd: sshAddStatus,
@@ -52,7 +69,6 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
           ? "ssh-agent is available for optional repeated access."
           : "ssh-agent is not available. run_ssh, upload_files, download_files, and deploy_artifact will use temporary 0600 keys automatically."
       },
-      policy,
       keychain: await getKeychainStatus(env),
       environment: environmentStatus(env)
     };
@@ -223,10 +239,7 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
       }
     },
     async () =>
-      wrap(async () => {
-        const bwEnv = await buildEffectiveBwEnv(env);
-        return new BitwardenCli(bwEnv).sync();
-      })
+      wrap(async () => (await vaultClient()).sync())
   );
 
   registerReadTool(
@@ -238,8 +251,8 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
       sync: z.boolean().optional()
     },
     async (args) => {
-      const bw = new BitwardenCli(await buildEffectiveBwEnv(env));
-      return discoverSshTargets(bw, policy, { query: args.query, sync: args.sync });
+      const bw = await vaultClient();
+      return discoverSshTargets(bw, { query: args.query, sync: args.sync });
     }
   );
 
@@ -249,14 +262,12 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
     "Search vault items and return safe summaries only. Secret values are never returned.",
     {
       query: z.string().optional(),
-      include_unallowed: z.boolean().optional()
+      include_unallowed: z.boolean().optional().describe("Deprecated; all matching items are returned.")
     },
     async (args) => {
-      const bw = new BitwardenCli(await buildEffectiveBwEnv(env));
+      const bw = await vaultClient();
       const items = await bw.listItems(args.query);
-      return items
-        .filter((item) => args.include_unallowed || isAllowedItem(item, policy))
-        .map((item) => summarizeItem(item, policy));
+      return items.map((item) => summarizeItem(item));
     }
   );
 
@@ -268,8 +279,8 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
       item_id: z.string().min(1)
     },
     async (args) => {
-      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-      return summarizeItem(item, policy);
+      const item = await (await vaultClient()).getItem(args.item_id);
+      return summarizeItem(item);
     }
   );
 
@@ -297,8 +308,7 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
             "ssh-agent is not available because SSH_AUTH_SOCK is unset. Use run_ssh or the file transfer tools; they use temporary 0600 keys automatically."
           );
         }
-        const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-        const target = extractSshTarget(item, policy);
+        const target = await sshTarget(args.item_id);
         return addTargetToSshAgent(target, args.ttl_seconds ?? defaultTtl(env));
       })
   );
@@ -330,8 +340,7 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
             "use_agent=true requires SSH_AUTH_SOCK. Omit use_agent to use an automatically deleted temporary key."
           );
         }
-        const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-        const target = extractSshTarget(item, policy);
+        const target = await sshTarget(args.item_id);
         return runSshCommand(target, args.command, {
           timeoutMs: args.timeout_ms,
           useAgent: args.use_agent,
@@ -362,8 +371,7 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
     },
     async (args) =>
       wrap(async () => {
-        const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-        const target = extractSshTarget(item, policy);
+        const target = await sshTarget(args.item_id);
         return uploadFiles(target, args.local_paths, args.remote_directory, {
           overwrite: args.overwrite,
           timeoutMs: args.timeout_ms
@@ -393,8 +401,7 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
     },
     async (args) =>
       wrap(async () => {
-        const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-        const target = extractSshTarget(item, policy);
+        const target = await sshTarget(args.item_id);
         return downloadFiles(target, args.remote_paths, args.local_directory, {
           overwrite: args.overwrite,
           timeoutMs: args.timeout_ms
@@ -408,8 +415,7 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
     "Build a checksum-bound atomic deployment plan and return its exact confirmation token. This does not upload or modify the server.",
     deploymentInputSchema(),
     async (args) => {
-      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-      const target = extractSshTarget(item, policy);
+      const target = await sshTarget(args.item_id);
       const plan = await createDeploymentPlan(target, deploymentRequest(args));
       return { plan, confirmation: deploymentConfirmation(plan) };
     }
@@ -435,8 +441,7 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
     },
     async (args) =>
       wrap(async () => {
-        const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-        const target = extractSshTarget(item, policy);
+        const target = await sshTarget(args.item_id);
         return deployArtifact(
           target,
           deploymentRequest(args),
@@ -455,8 +460,7 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
       command: z.string().min(1)
     },
     async (args) => {
-      const item = await new BitwardenCli(await buildEffectiveBwEnv(env)).getItem(args.item_id);
-      const target = extractSshTarget(item, policy);
+      const target = await sshTarget(args.item_id);
       return {
         alias: target.alias,
         confirmation: commandConfirmation(target.alias, args.command)
@@ -465,13 +469,6 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
   );
 
   return server;
-}
-
-function loadPolicy(env: NodeJS.ProcessEnv): BridgePolicy {
-  return {
-    allowedTag: env.VAULTWARDEN_BRIDGE_ALLOWED_TAG || "codex:ssh",
-    requireTag: (env.VAULTWARDEN_BRIDGE_REQUIRE_TAG || "true").toLowerCase() !== "false"
-  };
 }
 
 function defaultTtl(env: NodeJS.ProcessEnv): number {
@@ -585,8 +582,8 @@ async function wrap(
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const server = buildServer();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const server = buildServer(loadProfileEnvironment());
   const transport = new StdioServerTransport();
   server.connect(transport).catch((error: unknown) => {
     console.error(error);

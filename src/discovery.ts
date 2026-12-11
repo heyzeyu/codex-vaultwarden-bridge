@@ -1,10 +1,6 @@
 import type { BitwardenCli } from "./bitwarden.js";
 import { redact } from "./redact.js";
-import {
-  summarizeItem,
-  type BridgePolicy,
-  type VaultItemSummary
-} from "./vault.js";
+import { summarizeItem, type VaultItemSummary } from "./vault.js";
 
 export interface VaultSyncStatus {
   attempted: boolean;
@@ -24,7 +20,6 @@ type DiscoveryClient = Pick<BitwardenCli, "listItems" | "sync">;
 
 export async function discoverSshTargets(
   bw: DiscoveryClient,
-  policy: BridgePolicy,
   options: { query?: string; sync?: boolean } = {}
 ): Promise<SshTargetDiscovery> {
   const sync = options.sync === false
@@ -32,7 +27,7 @@ export async function discoverSshTargets(
     : await trySyncVault(bw);
   const items = await bw.listItems(options.query);
   const targets = items
-    .map((item) => summarizeItem(item, policy))
+    .map((item) => summarizeItem(item))
     .filter((item) => item.hasSshKey);
   const readyCount = targets.filter((item) => item.allowed).length;
   const blockedCount = targets.length - readyCount;
@@ -40,10 +35,6 @@ export async function discoverSshTargets(
   let guidance = "SSH targets are ready for use.";
   if (targets.length === 0) {
     guidance = "No SSH key items matched. Try a broader title query.";
-  } else if (readyCount === 0) {
-    guidance = `Matching SSH items are blocked. Add ${policy.allowedTag} to the selected item's notes or tags field.`;
-  } else if (blockedCount > 0) {
-    guidance = `${readyCount} SSH target(s) are ready; ${blockedCount} matching target(s) still need ${policy.allowedTag}.`;
   }
 
   return { sync, targets, readyCount, blockedCount, guidance };

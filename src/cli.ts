@@ -39,6 +39,9 @@ export async function runCommand(
 
     child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk));
     child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
+    child.stdin.on("error", (error: NodeJS.ErrnoException) => {
+      if (error.code !== "EPIPE") reject(error);
+    });
     child.on("error", reject);
     child.on("close", (code) => {
       if (timer) clearTimeout(timer);
@@ -52,25 +55,22 @@ export async function runCommand(
       resolve(result);
     });
 
-    if (options.input) {
-      child.stdin.write(options.input);
-    }
-    child.stdin.end();
+    child.stdin.end(options.input);
   });
 }
 
-export async function binaryStatus(binary: string): Promise<{
+export async function binaryStatus(binary: string, env?: NodeJS.ProcessEnv): Promise<{
   binary: string;
   available: boolean;
   path?: string;
   version?: string;
 }> {
-  const located = await runCommand("which", [binary], { timeoutMs: 3000 });
+  const located = await runCommand("which", [binary], { env, timeoutMs: 3000 });
   if (located.exitCode !== 0) {
     return { binary, available: false };
   }
 
-  const version = await runCommand(binary, ["--version"], { timeoutMs: 3000 });
+  const version = await runCommand(binary, ["--version"], { env, timeoutMs: 3000 });
   return {
     binary,
     available: true,

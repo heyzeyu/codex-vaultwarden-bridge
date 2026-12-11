@@ -9,7 +9,6 @@ export interface VaultItemSummary {
   fieldNames: string[];
   hasSshKey: boolean;
   allowed: boolean;
-  blockedReason?: string;
 }
 
 export interface SshTarget {
@@ -21,16 +20,10 @@ export interface SshTarget {
   publicKey?: string;
 }
 
-export interface BridgePolicy {
-  allowedTag: string;
-  requireTag: boolean;
-}
-
-export function summarizeItem(item: unknown, policy: BridgePolicy): VaultItemSummary {
+export function summarizeItem(item: unknown): VaultItemSummary {
   const record = asRecord(item);
   const login = asRecord(record.login);
   const fields = getFields(record);
-  const allowed = isAllowedItem(record, policy);
   const summary: VaultItemSummary = {
     id: stringValue(record.id),
     name: stringValue(record.name),
@@ -43,40 +36,13 @@ export function summarizeItem(item: unknown, policy: BridgePolicy): VaultItemSum
     uriHosts: uriHosts(login),
     fieldNames: fields.map((field) => field.name).filter(Boolean),
     hasSshKey: Boolean(extractPrivateKey(record)),
-    allowed
+    allowed: true
   };
-  if (!allowed) {
-    summary.blockedReason = `Add ${policy.allowedTag} to notes or a custom field named codex, tag, or tags.`;
-  }
   return summary;
 }
 
-export function isAllowedItem(item: unknown, policy: BridgePolicy): boolean {
-  if (!policy.requireTag) {
-    return true;
-  }
+export function extractSshTarget(item: unknown): SshTarget {
   const record = asRecord(item);
-  const notes = typeof record.notes === "string" ? record.notes : "";
-  if (notes.split(/[,;\s]+/).includes(policy.allowedTag)) {
-    return true;
-  }
-  return getFields(record).some((field) => {
-    const name = field.name.toLowerCase();
-    const value = String(field.value ?? "");
-    return (
-      (name === "codex" || name === "tags" || name === "tag") &&
-      value.split(/[,\s]+/).includes(policy.allowedTag)
-    );
-  });
-}
-
-export function extractSshTarget(item: unknown, policy: BridgePolicy): SshTarget {
-  const record = asRecord(item);
-  if (!isAllowedItem(record, policy)) {
-    throw new Error(
-      `Vault item is not allowed for Codex use. Add ${policy.allowedTag} to notes or a custom field.`
-    );
-  }
 
   const alias = stringValue(record.name);
   const login = asRecord(record.login);
