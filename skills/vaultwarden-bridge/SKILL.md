@@ -1,17 +1,21 @@
 ---
 name: vaultwarden-bridge
-description: Manage Vaultwarden items, folders, attachments, and organization collections in Codex. Search, create, edit, archive, restore, and delete items, or use vault credentials for authorized SSH commands, file transfers, and deployments.
+description: Check Bitwarden CLI availability and syntax, manage Vaultwarden items, folders, attachments and organization collections, or use stored credentials for authorized SSH commands, transfers and deployments.
 ---
 
 # Vaultwarden Bridge
 
-Use the Bridge for Vaultwarden item management and authorized use of stored credentials.
+## Choose the right entry point
+
+- For a local installation or syntax question, use `bw --version`, `bw --help` or help for a known command such as `bw list --help`. No connection, session or vault sync is needed. If the executable is missing, `get_bw_install_hint` provides platform-specific installation instructions.
+- For the active vault, use `get_bridge_status`. The Bridge selects a server-specific CLI data directory and Keychain session. A separate shell's `bw status` can describe another account. When the user asks to sync, use `sync_vault`.
+- For records, attachments, credentials, sharing and remote operations use the MCP tools below. Raw `bw list` and `bw get` results may contain secrets even for read-only requests. If MCP is unavailable, diagnose the connection and stop before reading vault data in a shell.
 
 ## Safety Rules
 
 - Never print private keys, passwords, API tokens, or `BW_SESSION` values in chat.
 - Never ask for or store the Vaultwarden master password.
-- When login or unlock is needed on macOS, direct the user to run `node mcp/connect.mjs https://their-vault-host` from the plugin directory in their own terminal. Password entry is hidden and the CLI session is saved in Keychain for that server profile.
+- When login or unlock is needed on macOS, direct the user to run `node mcp/connect.mjs https://their-vault-host` from the installed plugin directory (two levels above this skill folder) in their own terminal. Password entry is hidden and the CLI session is saved in Keychain for that server profile.
 - For `data_file`, `ssh_private_key_file`, and attachments, use only local files the user selected. Pass the path to the tool and keep file contents out of the conversation.
 - Use `get_vault_ssh_public_key` for a native SSH item's public key. Use `save_vault_item_value` for one explicitly requested secret field and destination. Let the user's local program consume the owner-only file directly.
 

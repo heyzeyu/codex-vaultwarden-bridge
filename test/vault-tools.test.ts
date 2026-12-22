@@ -28,6 +28,34 @@ async function openTools(bw: BitwardenCli) {
   return { client, server };
 }
 
+describe("vault MCP reads", () => {
+  it("syncs first and exposes metadata without the raw CLI record", async () => {
+    const bw = new BitwardenCli();
+    const sync = vi.spyOn(bw, "sync").mockResolvedValue({ status: "synced", message: "complete" });
+    const list = vi.spyOn(bw, "list").mockResolvedValue([{
+      id: itemId, type: 1, name: "Lab login", notes: "fixture-notes",
+      login: { username: "lab", password: "fixture-password", totp: "fixture-totp" },
+      sshKey: { privateKey: "fixture-private" },
+      fields: [{ name: "Other", value: "fixture-custom", type: 1 }]
+    }]);
+    const { client, server } = await openTools(bw);
+    try {
+      const result = await client.callTool({ name: "list_vault_items", arguments: { query: "Lab" } });
+      expect(result.isError).not.toBe(true);
+      expect(sync).toHaveBeenCalledBefore(list);
+      expect(list).toHaveBeenCalledWith("items", { search: "Lab", state: "active" });
+      const payload = JSON.stringify(result.content);
+      expect(payload).toContain("Lab login");
+      expect(payload).toContain("loginCredentialConfigured");
+      expect(payload).not.toContain("fixture-");
+    } finally {
+      await client.close();
+      await server.close();
+      vi.restoreAllMocks();
+    }
+  });
+});
+
 describe("vault MCP mutations", () => {
   afterEach(() => vi.restoreAllMocks());
 

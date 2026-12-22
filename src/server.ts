@@ -24,12 +24,18 @@ import { extractSshTarget, summarizeItem } from "./vault.js";
 import { record } from "./vault-items.js";
 import { registerVaultTools, requireProtectedAccess } from "./vault-tools.js";
 
-const version = "0.3.1";
+const version = "0.3.2";
 
 export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
   const server = new McpServer({
     name: "codex-vaultwarden-bridge",
     version
+  }, {
+    instructions: [
+      "For local version and syntax questions, use bw --version or bw --help directly.",
+      "Use get_bridge_status for the active Bridge profile and MCP tools for vault data, sync, SSH and deployments.",
+      "Keep login and unlock prompts in the user's own terminal. Never forward raw bw output containing vault records or credentials."
+    ].join(" ")
   });
 
   const vaultClient = async () => {

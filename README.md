@@ -2,6 +2,17 @@
 
 A local Codex plugin for managing a Vaultwarden vault and using its SSH credentials from Codex. The plugin uses the official Bitwarden CLI (`bw`) and the signed-in account's Vaultwarden permissions.
 
+## CLI or Bridge
+
+| What you need | Entry point |
+| --- | --- |
+| Installed Bitwarden CLI version or command syntax | Run `bw --version`, `bw --help` or `bw list --help` locally. These checks need no vault session. |
+| Active server, unlock status or synchronization | Use `get_bridge_status` or `sync_vault` in Codex. A terminal can select a different Bitwarden profile. |
+| Sign in or unlock on macOS | Run the [local connection helper](#local-setup) in your own terminal. |
+| Vault data, sharing, SSH or deployments | Use the Bridge's MCP tools. They apply profile checks and limit what is returned to the conversation. |
+
+Even a read-only CLI operation can return a complete record. Keep raw vault JSON, unlock output and session values out of chat.
+
 ## Vault Management
 
 | Workflow | Tools |
@@ -56,12 +67,7 @@ The plugin also understands Bitwarden SSH key items with `sshKey.privateKey`.
 
 ## Local Setup
 
-Install dependencies:
-
-```bash
-npm install
-npm run build
-```
+The GitHub repository ships the prebuilt MCP server and connection helper. Marketplace users need Node.js 20+ and the Bitwarden CLI. Developers rebuilding from source can follow [Development](#development).
 
 Install the Bitwarden CLI using Homebrew or npm.
 
@@ -163,6 +169,7 @@ The MCP server config is in `.mcp.json`:
 ## Development
 
 ```bash
+npm ci
 npm run check
 npm test
 npm run build

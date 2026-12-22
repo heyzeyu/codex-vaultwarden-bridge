@@ -32779,11 +32779,17 @@ function registerVaultTools(server, client, wrap2) {
 }
 
 // src/server.ts
-var version2 = "0.3.1";
+var version2 = "0.3.2";
 function buildServer(env = process.env) {
   const server = new McpServer({
     name: "codex-vaultwarden-bridge",
     version: version2
+  }, {
+    instructions: [
+      "For local version and syntax questions, use bw --version or bw --help directly.",
+      "Use get_bridge_status for the active Bridge profile and MCP tools for vault data, sync, SSH and deployments.",
+      "Keep login and unlock prompts in the user's own terminal. Never forward raw bw output containing vault records or credentials."
+    ].join(" ")
   });
   const vaultClient = async () => {
     const bw = new BitwardenCli(await buildEffectiveBwEnv(env));
