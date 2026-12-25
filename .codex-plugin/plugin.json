@@ -1,6 +1,6 @@
 {
   "name": "codex-vaultwarden-bridge",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Manage Vaultwarden items, folders and sharing in Codex, and use SSH credentials for remote work.",
   "author": {
     "name": "heyzeyu",
@@ -38,8 +38,10 @@
       "Prepare a safe atomic deployment with health checks and rollback."
     ],
     "brandColor": "#175DDC",
-    "composerIcon": "./assets/vaultwarden-bridge.png",
-    "logo": "./assets/vaultwarden-bridge.png"
+    "composerIcon": "./assets/vaultwarden-composer.svg",
+    "composerIconDark": "./assets/vaultwarden-icon-white.png",
+    "logo": "./assets/vaultwarden-icon.png",
+    "logoDark": "./assets/vaultwarden-icon-white.png"
   },
   "mcpServers": "./.mcp.json"
 }

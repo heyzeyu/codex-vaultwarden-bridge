@@ -24,7 +24,7 @@ import { extractSshTarget, summarizeItem } from "./vault.js";
 import { record } from "./vault-items.js";
 import { registerVaultTools, requireProtectedAccess } from "./vault-tools.js";
 
-const version = "0.3.3";
+const version = "0.3.4";
 
 export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
   const server = new McpServer({

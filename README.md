@@ -178,4 +178,8 @@ npm run verify
 
 ## License
 
-The plugin code is licensed under [MIT](LICENSE). The [plugin icon source](assets/vaultwarden-bridge.svg) and its PNG rendering are licensed under [AGPL-3.0](assets/LICENSE-AGPL-3.0.txt). The V glyph comes from Mathijs van Veluw's [Vaultwarden Icon](https://github.com/dani-garcia/vaultwarden/blob/7a10c27a9591567906f90071b7bf0f6370a3a64f/resources/vaultwarden-icon.svg). Vaultwarden Bridge recolors the glyph and places it inside a vault-door frame.
+The plugin code is licensed under [MIT](LICENSE).
+
+The icons identify Vaultwarden as the service this independent integration connects to. The black and white artwork is by Mathijs van Veluw and distributed under [AGPL-3.0](assets/LICENSE-AGPL-3.0.txt). The bundled SVG sources are unchanged. The PNGs render those originals, and the composer SVG selects between the originals by color scheme. [Upstream black icon](https://github.com/dani-garcia/vaultwarden/blob/7a10c27a9591567906f90071b7bf0f6370a3a64f/resources/vaultwarden-icon.svg) · [Upstream white icon](https://github.com/dani-garcia/vaultwarden/blob/7a10c27a9591567906f90071b7bf0f6370a3a64f/resources/vaultwarden-icon-white.svg)
+
+The Vaultwarden artwork is derived from the Rust logo by the Rust Foundation, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Rust logo artwork policy](https://rustfoundation.org/policy/rust-trademark-policy/#art-license)
