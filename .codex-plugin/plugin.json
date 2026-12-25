@@ -1,6 +1,6 @@
 {
   "name": "codex-vaultwarden-bridge",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Manage Vaultwarden items, folders and sharing in Codex, and use SSH credentials for remote work.",
   "author": {
     "name": "heyzeyu",
@@ -21,7 +21,7 @@
   "interface": {
     "displayName": "Vaultwarden Bridge",
     "shortDescription": "Manage vault items and use SSH credentials in Codex.",
-    "longDescription": "Vaultwarden Bridge manages vault items, attachments, folders and organization sharing with your Vaultwarden account. It keeps private credentials local and also runs authorized SSH commands, file transfers and deployments.",
+    "longDescription": "Vaultwarden Bridge is an independent Codex integration for Vaultwarden. It manages vault items, attachments, folders and organization sharing, and keeps private credentials local for authorized SSH commands, file transfers and deployments.",
     "developerName": "heyzeyu",
     "category": "Productivity",
     "capabilities": [
@@ -37,7 +37,9 @@
       "Upload this artifact to my VPS without exposing the private key.",
       "Prepare a safe atomic deployment with health checks and rollback."
     ],
-    "brandColor": "#175DDC"
+    "brandColor": "#175DDC",
+    "composerIcon": "./assets/vaultwarden-bridge.png",
+    "logo": "./assets/vaultwarden-bridge.png"
   },
   "mcpServers": "./.mcp.json"
 }

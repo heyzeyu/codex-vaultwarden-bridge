@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Vaultwarden Bridge</title>
+  <!--
+    V glyph from Vaultwarden Icon by Mathijs van Veluw, licensed under AGPL-3.0.
+    https://github.com/dani-garcia/vaultwarden/blob/7a10c27a9591567906f90071b7bf0f6370a3a64f/resources/vaultwarden-icon.svg
+    Modified 2026-12-25 for Vaultwarden Bridge. The glyph was recolored and set inside a vault-door frame.
+    This artwork is licensed under AGPL-3.0. See LICENSE-AGPL-3.0.txt.
+  -->
+  <rect width="256" height="256" rx="56" fill="#175DDC" />
+  <rect x="42" y="42" width="172" height="172" rx="34" fill="none" stroke="#B9D7FF" stroke-width="12" />
+  <path
+    d="m-31.1718-33.813208 26.496029 74.188883h9.3515399l26.49603-74.188883h-9.767164l-16.728866 47.588948q-1.662496 4.571864-2.805462 8.624198-1.142966 3.948427-1.870308 7.585137-.72734199-3.63671-1.8703079-7.689043-1.142966-4.052334-2.805462-8.728104l-16.624959-47.381136z"
+    transform="translate(128 122) scale(1.54)"
+    fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4.51171"
+  />
+</svg>

@@ -32779,7 +32779,7 @@ function registerVaultTools(server, client, wrap2) {
 }
 
 // src/server.ts
-var version2 = "0.3.2";
+var version2 = "0.3.3";
 function buildServer(env = process.env) {
   const server = new McpServer({
     name: "codex-vaultwarden-bridge",

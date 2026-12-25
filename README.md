@@ -1,6 +1,6 @@
 # Codex Vaultwarden Bridge
 
-A local Codex plugin for managing a Vaultwarden vault and using its SSH credentials from Codex. The plugin uses the official Bitwarden CLI (`bw`) and the signed-in account's Vaultwarden permissions.
+An independent Codex plugin for managing a Vaultwarden vault and using its SSH credentials from Codex. The plugin uses the official Bitwarden CLI (`bw`) and the signed-in account's Vaultwarden permissions.
 
 ## CLI or Bridge
 
@@ -178,4 +178,4 @@ npm run verify
 
 ## License
 
-MIT
+The plugin code is licensed under [MIT](LICENSE). The [plugin icon source](assets/vaultwarden-bridge.svg) and its PNG rendering are licensed under [AGPL-3.0](assets/LICENSE-AGPL-3.0.txt). The V glyph comes from Mathijs van Veluw's [Vaultwarden Icon](https://github.com/dani-garcia/vaultwarden/blob/7a10c27a9591567906f90071b7bf0f6370a3a64f/resources/vaultwarden-icon.svg). Vaultwarden Bridge recolors the glyph and places it inside a vault-door frame.
