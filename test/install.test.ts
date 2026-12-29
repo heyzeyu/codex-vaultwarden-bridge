@@ -45,9 +45,32 @@ describe("Bitwarden CLI install hints", () => {
     const hint = buildBwInstallHint("linux", "x64", {
       bw: false,
       npm: true
-    });
+    }, { nodeVersion: "v22.0.0", npmVersion: "10.0.0" });
 
     expect(hint.recommended.command).toBe("npm install -g @bitwarden/cli");
+  });
+
+  it.each([
+    { nodeVersion: "v20.19.0", npmVersion: "10.8.2" },
+    { nodeVersion: "v22.0.0", npmVersion: "9.9.0" },
+    { nodeVersion: "v22.0.0-rc.1", npmVersion: "10.0.0" },
+    { nodeVersion: "v22.0.0" }
+  ])("shows the standalone installer for an unsupported npm runtime (%j)", (runtime) => {
+    const hint = buildBwInstallHint("linux", "x64", { npm: true }, runtime);
+
+    expect(hint.detectedTools.npm).toBe(true);
+    expect(hint.recommended.manager).toBe("manual");
+    expect(hint.recommended.reason).toContain("Node.js 22+ and npm 10+");
+  });
+
+  it("omits the npm alternative on macOS when PATH resolves to Node.js 20", () => {
+    const hint = buildBwInstallHint("darwin", "arm64", { brew: true, npm: true }, {
+      nodeVersion: "v20.19.0",
+      npmVersion: "10.8.2"
+    });
+
+    expect(hint.recommended.manager).toBe("homebrew");
+    expect(hint.alternatives).toEqual([]);
   });
 });
 

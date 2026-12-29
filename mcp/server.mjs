@@ -31880,23 +31880,37 @@ async function trySyncVault(bw) {
 }
 
 // src/install.ts
+var npmNodeMajor = 22;
+var npmMajor = 10;
+var npmRequirements = `The Bitwarden npm package requires Node.js ${npmNodeMajor}+ and npm ${npmMajor}+.`;
+var npmInstall = {
+  manager: "npm",
+  command: "npm install -g @bitwarden/cli",
+  reason: npmRequirements
+};
 async function getBwInstallHint() {
-  const [bw, brew, npm, winget, choco] = await Promise.all([
+  const [bw, brew, node, npm, winget, choco] = await Promise.all([
     binaryStatus("bw"),
     binaryStatus("brew"),
+    binaryStatus("node"),
     binaryStatus("npm"),
     binaryStatus("winget"),
     binaryStatus("choco")
   ]);
-  return buildBwInstallHint(process.platform, process.arch, {
-    bw: bw.available,
-    brew: brew.available,
-    npm: npm.available,
-    winget: winget.available,
-    choco: choco.available
-  });
+  return buildBwInstallHint(
+    process.platform,
+    process.arch,
+    {
+      bw: bw.available,
+      brew: brew.available,
+      npm: npm.available,
+      winget: winget.available,
+      choco: choco.available
+    },
+    { nodeVersion: node.version, npmVersion: npm.version }
+  );
 }
-function buildBwInstallHint(platform, arch, tools) {
+function buildBwInstallHint(platform, arch, tools, runtime) {
   const alternatives = [];
   if (tools.bw) {
     return {
@@ -31917,8 +31931,9 @@ function buildBwInstallHint(platform, arch, tools) {
       ]
     };
   }
+  const canInstallWithNpm = Boolean(tools.npm) && (!runtime || stableMajor(runtime.nodeVersion) >= npmNodeMajor && stableMajor(runtime.npmVersion) >= npmMajor);
   if (platform === "darwin" && tools.brew) {
-    alternatives.push(npmAlternative(tools));
+    if (canInstallWithNpm) alternatives.push(npmInstall);
     return hint(platform, arch, tools, {
       manager: "homebrew",
       command: "brew install bitwarden-cli",
@@ -31933,20 +31948,20 @@ function buildBwInstallHint(platform, arch, tools) {
         reason: "Chocolatey is a common Windows package manager fallback."
       });
     }
-    alternatives.push(npmAlternative(tools));
+    if (canInstallWithNpm) alternatives.push(npmInstall);
     return hint(platform, arch, tools, {
       manager: "winget",
       command: "winget install Bitwarden.CLI",
       reason: "winget is the built-in Windows package manager on modern Windows."
     }, alternatives);
   }
-  if (tools.npm) {
-    return hint(platform, arch, tools, npmAlternative(tools), alternatives);
+  if (canInstallWithNpm) {
+    return hint(platform, arch, tools, npmInstall, alternatives);
   }
   return hint(platform, arch, tools, {
     manager: "manual",
     command: "Install Bitwarden CLI from https://bitwarden.com/help/cli/",
-    reason: "No supported local package manager was detected."
+    reason: tools.npm ? npmRequirements : "No supported local package manager was detected."
   }, alternatives);
 }
 function hint(platform, arch, tools, recommended, alternatives) {
@@ -31964,12 +31979,8 @@ function hint(platform, arch, tools, recommended, alternatives) {
     ]
   };
 }
-function npmAlternative(tools) {
-  return {
-    manager: "npm",
-    command: "npm install -g @bitwarden/cli",
-    reason: tools.npm ? "npm is available and Bitwarden publishes the CLI as @bitwarden/cli." : "Use this only after installing Node.js/npm."
-  };
+function stableMajor(version3) {
+  return Number(version3?.match(/^v?(\d+)\.\d+\.\d+$/u)?.[1] ?? 0);
 }
 
 // src/keychain.ts
@@ -32779,7 +32790,7 @@ function registerVaultTools(server, client, wrap2) {
 }
 
 // src/server.ts
-var version2 = "0.3.4";
+var version2 = "0.3.5";
 function buildServer(env = process.env) {
   const server = new McpServer({
     name: "codex-vaultwarden-bridge",

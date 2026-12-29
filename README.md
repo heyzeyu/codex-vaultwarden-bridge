@@ -69,13 +69,13 @@ The plugin also understands Bitwarden SSH key items with `sshKey.privateKey`.
 
 The GitHub repository ships the prebuilt MCP server and connection helper. Marketplace users need Node.js 20+ and the Bitwarden CLI. Developers rebuilding from source can follow [Development](#development).
 
-Install the Bitwarden CLI using Homebrew or npm.
+Install the Bitwarden CLI using Homebrew, the standalone download, or npm. The npm package for Bitwarden CLI 2026.11.2 requires Node.js 22+ and npm 10+. The Bridge has been checked with this CLI release. [Bitwarden CLI downloads](https://bitwarden.com/help/cli/)
 
 ```bash
 # macOS with Homebrew
 brew install bitwarden-cli
 
-# Cross-platform npm fallback
+# npm with Node.js 22+ and npm 10+
 npm install -g @bitwarden/cli
 ```
 

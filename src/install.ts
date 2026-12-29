@@ -1,5 +1,19 @@
 import { binaryStatus } from "./cli.js";
 
+const npmNodeMajor = 22;
+const npmMajor = 10;
+const npmRequirements = `The Bitwarden npm package requires Node.js ${npmNodeMajor}+ and npm ${npmMajor}+.`;
+const npmInstall = {
+  manager: "npm",
+  command: "npm install -g @bitwarden/cli",
+  reason: npmRequirements
+};
+
+interface NpmRuntime {
+  nodeVersion?: string;
+  npmVersion?: string;
+}
+
 export interface BinaryAvailability {
   bw?: boolean;
   brew?: boolean;
@@ -27,27 +41,34 @@ export interface BwInstallHint {
 }
 
 export async function getBwInstallHint(): Promise<BwInstallHint> {
-  const [bw, brew, npm, winget, choco] = await Promise.all([
+  const [bw, brew, node, npm, winget, choco] = await Promise.all([
     binaryStatus("bw"),
     binaryStatus("brew"),
+    binaryStatus("node"),
     binaryStatus("npm"),
     binaryStatus("winget"),
     binaryStatus("choco")
   ]);
 
-  return buildBwInstallHint(process.platform, process.arch, {
-    bw: bw.available,
-    brew: brew.available,
-    npm: npm.available,
-    winget: winget.available,
-    choco: choco.available
-  });
+  return buildBwInstallHint(
+    process.platform,
+    process.arch,
+    {
+      bw: bw.available,
+      brew: brew.available,
+      npm: npm.available,
+      winget: winget.available,
+      choco: choco.available
+    },
+    { nodeVersion: node.version, npmVersion: npm.version }
+  );
 }
 
 export function buildBwInstallHint(
   platform: NodeJS.Platform,
   arch: string,
-  tools: BinaryAvailability
+  tools: BinaryAvailability,
+  runtime?: NpmRuntime
 ): BwInstallHint {
   const alternatives: BwInstallHint["alternatives"] = [];
 
@@ -71,8 +92,13 @@ export function buildBwInstallHint(
     };
   }
 
+  const canInstallWithNpm = Boolean(tools.npm) && (
+    !runtime ||
+    (stableMajor(runtime.nodeVersion) >= npmNodeMajor && stableMajor(runtime.npmVersion) >= npmMajor)
+  );
+
   if (platform === "darwin" && tools.brew) {
-    alternatives.push(npmAlternative(tools));
+    if (canInstallWithNpm) alternatives.push(npmInstall);
     return hint(platform, arch, tools, {
       manager: "homebrew",
       command: "brew install bitwarden-cli",
@@ -88,7 +114,7 @@ export function buildBwInstallHint(
         reason: "Chocolatey is a common Windows package manager fallback."
       });
     }
-    alternatives.push(npmAlternative(tools));
+    if (canInstallWithNpm) alternatives.push(npmInstall);
     return hint(platform, arch, tools, {
       manager: "winget",
       command: "winget install Bitwarden.CLI",
@@ -96,14 +122,14 @@ export function buildBwInstallHint(
     }, alternatives);
   }
 
-  if (tools.npm) {
-    return hint(platform, arch, tools, npmAlternative(tools), alternatives);
+  if (canInstallWithNpm) {
+    return hint(platform, arch, tools, npmInstall, alternatives);
   }
 
   return hint(platform, arch, tools, {
     manager: "manual",
     command: "Install Bitwarden CLI from https://bitwarden.com/help/cli/",
-    reason: "No supported local package manager was detected."
+    reason: tools.npm ? npmRequirements : "No supported local package manager was detected."
   }, alternatives);
 }
 
@@ -129,13 +155,7 @@ function hint(
   };
 }
 
-function npmAlternative(tools: BinaryAvailability): BwInstallHint["recommended"] {
-  return {
-    manager: "npm",
-    command: "npm install -g @bitwarden/cli",
-    reason: tools.npm
-      ? "npm is available and Bitwarden publishes the CLI as @bitwarden/cli."
-      : "Use this only after installing Node.js/npm."
-  };
+function stableMajor(version?: string): number {
+  return Number(version?.match(/^v?(\d+)\.\d+\.\d+$/u)?.[1] ?? 0);
 }
 
