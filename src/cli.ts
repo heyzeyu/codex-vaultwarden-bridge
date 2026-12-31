@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 
 export interface CommandResult {
+  timedOut?: boolean;
   exitCode: number | null;
   stdout: string;
   stderr: string;
@@ -46,7 +47,8 @@ export async function runCommand(
     child.on("close", (code) => {
       if (timer) clearTimeout(timer);
       const result = {
-        exitCode: code,
+        timedOut,
+        exitCode: timedOut ? null : code,
         stdout: Buffer.concat(stdout).toString("utf8"),
         stderr:
           Buffer.concat(stderr).toString("utf8") +

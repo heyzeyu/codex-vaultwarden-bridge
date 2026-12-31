@@ -24,7 +24,7 @@ import { extractSshTarget, summarizeItem } from "./vault.js";
 import { record } from "./vault-items.js";
 import { registerVaultTools, requireProtectedAccess } from "./vault-tools.js";
 
-const version = "0.3.5";
+const version = "0.3.6";
 
 export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
   const server = new McpServer({
@@ -324,7 +324,7 @@ export function buildServer(env: NodeJS.ProcessEnv = process.env): McpServer {
     {
       title: "Run SSH command from vault item",
       description:
-        "Fetch an allowed SSH key item and run a command. Private keys are written only to a temporary 0600 file unless use_agent is true.",
+        "Fetch an allowed SSH key item and run a command. Inspect connection, commandStatus and exitCode separately. Timeout or exit 255 requires read-back before any retry. Private keys are written only to a temporary 0600 file unless use_agent is true.",
       inputSchema: {
         item_id: z.string().min(1),
         command: z.string().min(1),

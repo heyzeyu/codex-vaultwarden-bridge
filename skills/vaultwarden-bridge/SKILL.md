@@ -34,6 +34,8 @@ description: Check Bitwarden CLI availability and syntax, manage Vaultwarden ite
 - SSH key items do not require a Codex-specific tag or custom field.
 - Do not require `ssh-agent`. `run_ssh`, file transfers, and deployments safely use temporary `0600` keys by default.
 - Use `ssh_agent_add` only when `get_bridge_status` reports that `SSH_AUTH_SOCK` is ready.
+- After run_ssh, report connection, commandStatus and exitCode separately. Interpret nonzero exits using the command's semantics. On timeout, missing exit status or code 255, verify the remote state before retrying. An exit of zero alone does not prove a deployment succeeded.
+- A failed vault sync leaves the cache unverified. Check the active profile and compare revisions before making a change. Preserve confirmation requirements.
 - When using `run_ssh`, explain the target alias and command before invoking it.
 - If a command is destructive or operationally risky, use `ssh_command_confirmation` first and ask the user for explicit approval before passing the confirmation token.
 - Before `deploy_artifact`, call `deploy_artifact_confirmation`, show the plan without secrets, and obtain explicit user approval.

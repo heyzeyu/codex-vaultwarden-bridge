@@ -13,6 +13,12 @@ describe("Bitwarden CLI synchronization", () => {
     vi.mocked(runCommand).mockReset();
   });
 
+  it("reports a sync conflict without starting a retry", async () => {
+    vi.mocked(runCommand).mockResolvedValue({ exitCode: 1, stdout: "", stderr: "409 conflict" });
+    await expect(new BitwardenCli().sync()).rejects.toThrow(/sync conflict.*stale/);
+    expect(runCommand).toHaveBeenCalledTimes(1);
+  });
+
   it("syncs the local vault cache without returning secrets", async () => {
     vi.mocked(runCommand).mockResolvedValue({
       exitCode: 0,

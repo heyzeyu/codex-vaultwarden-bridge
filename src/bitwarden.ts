@@ -249,7 +249,10 @@ function assertSuccess(
       throw new Error(`${label} could not find the requested entry in the accessible vault.`);
     }
     if (/duplicate|conflict|\b409\b|out of date|revision|modified by/i.test(message)) {
-      throw new Error(`${label} reported a conflict. Sync before trying again.`);
+      if (label === "bw sync") {
+        throw new Error("Vault sync conflict. Check the selected profile and vault revision. Cached data may be stale. Do not retry writes.");
+      }
+      throw new Error(`${label} reported a conflict. Sync and compare the current item to the intended change before retrying.`);
     }
     throw new Error(`${label} failed. Check the selected profile and the account's permissions.`);
   }

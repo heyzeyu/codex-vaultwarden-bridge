@@ -54,5 +54,6 @@ describe("SSH target discovery", () => {
       message: "network unavailable"
     });
     expect(result.guidance).toContain("No SSH key items matched");
+    expect(result.guidance).toContain("stale");
   });
 });

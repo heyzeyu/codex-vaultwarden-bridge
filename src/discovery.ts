@@ -37,6 +37,10 @@ export async function discoverSshTargets(
     guidance = "No SSH key items matched. Try a broader title query.";
   }
 
+  if (!sync.ok) {
+    guidance = "Sync failed. Cached targets may be stale. Verify the selected profile and target before use." +
+      (targets.length ? "" : " No SSH key items matched the local cache.");
+  }
   return { sync, targets, readyCount, blockedCount, guidance };
 }
 

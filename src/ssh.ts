@@ -68,6 +68,28 @@ export async function addTargetToSshAgent(
   }
 }
 
+// A remote process can itself exit 255, so this status alone cannot prove
+// that SSH failed or that the command did not run.
+export function sshOutcome(exitCode: number | null, timedOut = false) {
+  if (timedOut || exitCode === null || exitCode === 255) {
+    return {
+      ok: false,
+      connection: "unverified",
+      commandStatus: timedOut ? "timeout" : "unknown",
+      nextStep: "Check the connection and remote state before any retry. The command may have run."
+    } as const;
+  }
+  if (exitCode !== 0) {
+    return {
+      ok: false,
+      connection: "established",
+      commandStatus: "nonzero",
+      nextStep: "Check the remote command's exit semantics and output before continuing."
+    } as const;
+  }
+  return { ok: true, connection: "established", commandStatus: "exited_zero" } as const;
+}
+
 export async function runSshCommand(
   target: SshTarget,
   command: string,
@@ -80,7 +102,7 @@ export async function runSshCommand(
   exitCode: number | null;
   stdout: string;
   stderr: string;
-}> {
+} & ReturnType<typeof sshOutcome>> {
   if (isDangerousCommand(command)) {
     const expected = commandConfirmation(target.alias, command);
     if (options.confirm !== expected) {
@@ -111,6 +133,7 @@ export async function runSshCommand(
       host: target.host,
       user: target.user,
       port: target.port,
+      ...sshOutcome(result.exitCode, result.timedOut),
       exitCode: result.exitCode,
       stdout: redact(result.stdout),
       stderr: redact(result.stderr)

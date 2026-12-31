@@ -30980,7 +30980,8 @@ async function runCommand(command, args = [], options = {}) {
     child.on("close", (code) => {
       if (timer) clearTimeout(timer);
       const result = {
-        exitCode: code,
+        timedOut,
+        exitCode: timedOut ? null : code,
         stdout: Buffer.concat(stdout).toString("utf8"),
         stderr: Buffer.concat(stderr).toString("utf8") + (timedOut ? "\nCommand timed out." : "")
       };
@@ -31274,7 +31275,10 @@ ${result.stdout}`;
       throw new Error(`${label} could not find the requested entry in the accessible vault.`);
     }
     if (/duplicate|conflict|\b409\b|out of date|revision|modified by/i.test(message)) {
-      throw new Error(`${label} reported a conflict. Sync before trying again.`);
+      if (label === "bw sync") {
+        throw new Error("Vault sync conflict. Check the selected profile and vault revision. Cached data may be stale. Do not retry writes.");
+      }
+      throw new Error(`${label} reported a conflict. Sync and compare the current item to the intended change before retrying.`);
     }
     throw new Error(`${label} failed. Check the selected profile and the account's permissions.`);
   }
@@ -31345,6 +31349,25 @@ async function addTargetToSshAgent(target, ttlSeconds) {
     await rm(keyPath, { force: true });
   }
 }
+function sshOutcome(exitCode, timedOut = false) {
+  if (timedOut || exitCode === null || exitCode === 255) {
+    return {
+      ok: false,
+      connection: "unverified",
+      commandStatus: timedOut ? "timeout" : "unknown",
+      nextStep: "Check the connection and remote state before any retry. The command may have run."
+    };
+  }
+  if (exitCode !== 0) {
+    return {
+      ok: false,
+      connection: "established",
+      commandStatus: "nonzero",
+      nextStep: "Check the remote command's exit semantics and output before continuing."
+    };
+  }
+  return { ok: true, connection: "established", commandStatus: "exited_zero" };
+}
 async function runSshCommand(target, command, options = {}) {
   if (isDangerousCommand(command)) {
     const expected = commandConfirmation(target.alias, command);
@@ -31374,6 +31397,7 @@ async function runSshCommand(target, command, options = {}) {
       host: target.host,
       user: target.user,
       port: target.port,
+      ...sshOutcome(result.exitCode, result.timedOut),
       exitCode: result.exitCode,
       stdout: redact(result.stdout),
       stderr: redact(result.stderr)
@@ -31863,6 +31887,9 @@ async function discoverSshTargets(bw, options = {}) {
   let guidance = "SSH targets are ready for use.";
   if (targets.length === 0) {
     guidance = "No SSH key items matched. Try a broader title query.";
+  }
+  if (!sync.ok) {
+    guidance = "Sync failed. Cached targets may be stale. Verify the selected profile and target before use." + (targets.length ? "" : " No SSH key items matched the local cache.");
   }
   return { sync, targets, readyCount, blockedCount, guidance };
 }
@@ -32790,7 +32817,7 @@ function registerVaultTools(server, client, wrap2) {
 }
 
 // src/server.ts
-var version2 = "0.3.5";
+var version2 = "0.3.6";
 function buildServer(env = process.env) {
   const server = new McpServer({
     name: "codex-vaultwarden-bridge",
@@ -33055,7 +33082,7 @@ function buildServer(env = process.env) {
     "run_ssh",
     {
       title: "Run SSH command from vault item",
-      description: "Fetch an allowed SSH key item and run a command. Private keys are written only to a temporary 0600 file unless use_agent is true.",
+      description: "Fetch an allowed SSH key item and run a command. Inspect connection, commandStatus and exitCode separately. Timeout or exit 255 requires read-back before any retry. Private keys are written only to a temporary 0600 file unless use_agent is true.",
       inputSchema: {
         item_id: external_exports.string().min(1),
         command: external_exports.string().min(1),
